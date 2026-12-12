@@ -1,7 +1,7 @@
 # Konfigurator pliku .exe gry Clash
 
 ```
-python clash_exe_config.py "C:\Games\Clash\Clash\LONGSOFT\CLASH\CLASH.EXE"
+python -m clash_patcher "C:\Games\Clash\Clash\LONGSOFT\CLASH\CLASH.EXE"
 ```
 
 Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
@@ -42,10 +42,28 @@ Przy otwarciu każde znalezisko jest sprawdzane. Jeśli bajty pod adresem nie wy
 
 ID jednostek jak na http://clash.y0.pl/adresy-jednostek/ (00 Pospolite ruszenie … 1D Ważka, 1E Smok).
 
+## Układ kodu
+
+| Katalog / plik | Co w nim jest |
+|---|---|
+| `clash_patcher/exe/` | plik gry: co gdzie w nim leży i jak to odczytać i zapisać. Bez Qt i bez HTML-a |
+| `clash_patcher/exe/fields.py` | proste rodzaje znalezisk: wartość w instrukcji, lista ID, tabela |
+| `clash_patcher/exe/gifts.py`, `walls.py`, `cheats.py`, `codepatch.py` | rodzaje znalezisk, które mają własną logikę |
+| `clash_patcher/exe/profiles/dos_pl.py`, `win95.py` | **adresy**: jeden słownik na wersję gry |
+| `clash_patcher/exe/exefile.py` | `ExeFile`: wczytany plik + rozpoznany profil |
+| `clash_patcher/manual/text.py` | krótkie opisy: co dane ustawienie zmienia w grze |
+| `clash_patcher/manual/details.py` | szczegóły techniczne (HTML) do okienek ⓘ |
+| `clash_patcher/ui/tabs/` | zakładki, po jednej na moduł (`base.py` = wspólna baza `Tab`) |
+| `clash_patcher/ui/gifts/` | edytor darów: tabele, teksty, siła darów |
+| `clash_patcher/ui/main_window.py` | okno główne: pasek narzędzi, wczytywanie i zapis pliku |
+
+Warstwa wyższa korzysta z niższej, nigdy odwrotnie: `ui/` → `manual/` → `exe/`.
+
 ## Jak dodać nowe znalezisko
 
-Wszystkie adresy są w `clash_exe_patches.py` w słowniku `PROFILES`, osobno dla każdej wersji gry.
-Wystarczy dopisać wpis jednego z gotowych rodzajów:
+Wszystkie adresy są w `clash_patcher/exe/profiles/` — po jednym pliku na wersję gry, w każdym
+jeden słownik (`DOS_PL`, `WIN95`) z listą `features`. Wystarczy dopisać wpis jednego z gotowych
+rodzajów:
 
 - `UnitDwordList(klucz, tytuł, offset, liczba_pozycji, Instr(adres_instrukcji, "BA"))`: lista ID po 4 bajty z losowaniem,
 - `UnitByteSet(klucz, tytuł, offset, pojemność_w_bajtach)`: lista ID po 1 bajcie zakończona FF,
@@ -66,7 +84,10 @@ Wystarczy dopisać wpis jednego z gotowych rodzajów:
 
 `Instr(adres, "prefiks")` oznacza instrukcję zaczynającą się pod `adres`, której pierwsze bajty muszą
 być równe `prefiks`; wartość leży zaraz za nim (np. `BA 04 00 00 00` → prefiks `BA`, wartość `04`).
-Nowy rodzaj danych to nowa klasa z metodami `check`, `read`, `write` i zakładka w `clash_exe_config.py`.
+Nowy rodzaj danych to nowa klasa z metodami `check`, `read`, `write` (w `clash_patcher/exe/`,
+we własnym module, jeśli ma więcej niż kilkadziesiąt linii) i zakładka w `clash_patcher/ui/tabs/`:
+nowy moduł z klasą dziedziczącą po `Tab`, z napisem w jej `TITLE`, i jeden wpis w `TABS`
+(`clash_patcher/ui/tabs/__init__.py`).
 
 ### Opisy: wszystko w oknie pod ikoną ⓘ
 
@@ -84,10 +105,10 @@ Znalezisko ma na to dwa pola:
 `details` może być gotowym tekstem albo **funkcją `f(znalezisko) → tekst`**. Druga postać pozwala
 wypisać offsety samego znaleziska zamiast powtarzać je w tekście. Dzięki temu wersja DOS
 i Windows korzystają z tego samego opisu, a tabela z offsetami nie rozjedzie się po zmianie
-adresu. Tak zrobione są wszystkie istniejące opisy (`_details_temple`, `_details_cost_min`,
-`_details_codepatch(...)` itd.).
+adresu. Tak zrobione są wszystkie istniejące opisy (`details_temple`, `details_cost_min`,
+`details_codepatch(...)` itd. w `clash_patcher/manual/details.py`).
 
-Pomocniki w `clash_exe_config.py`:
+Pomocniki w `clash_patcher/ui/info_window.py`:
 
 | Pomocnik | Do czego |
 |---|---|
@@ -148,7 +169,7 @@ więc wchodzi w to samo miejsce, a resztę zajmują `nop`-y. Oba skoki pomijają
 celują tuż za koniec fragmentu, do jego środka nie skacze nic poza nim samym, a relokacji tam nie ma
 (cały fragment adresuje przez `ebp`), więc żadnych adresów nie trzeba poprawiać. Nowy kod używa
 tylko `eax` i `edx`, dokładnie jak oryginalny. Źródło asemblerowe (w komentarzu) i bajty obu
-miejsc są w `clash_exe_patches.py` przy `_TIREDNESS_SITES`: oba fragmenty różni tylko bajt
+miejsc są w `clash_patcher/exe/profiles/dos_pl.py` przy `_TIREDNESS_SITES`: oba fragmenty różni tylko bajt
 operandu ze slotem ramki, więc program składa je z jednego wzorca.
 
 Sprawdzone emulatorem na wszystkich parach (zmęczenie 0–100) × (liczba −100…100): poprawka daje

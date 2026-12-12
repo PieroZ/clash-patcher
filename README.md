@@ -49,7 +49,7 @@ Do zmieniania wartości opisy nie są potrzebne, więc nie zaglądaj tam, jeśli
 
 ## Wersje
 
-Aktualny numer wersji jest w `version.py` (widać go też w tytule okna programu), lista zmian
+Aktualny numer wersji jest w `clash_patcher/version.py` (widać go też w tytule okna programu), lista zmian
 w [CHANGELOG.md](CHANGELOG.md). Gotowy plik `.exe` każdej wersji jest w zakładce *Releases* na GitHubie.
 
 ## Uruchomienie
@@ -66,7 +66,7 @@ cd ŚCIEŻKA\DO\clash-patcher
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python clash_exe_config.py %SCIEZKA_DO_PLIKU% (np. "C:\Games\Clash\LONGSOFT\CLASH\CLASH.EXE")
+python -m clash_patcher %SCIEZKA_DO_PLIKU% (np. "C:\Games\Clash\LONGSOFT\CLASH\CLASH.EXE")
 ```
 
 Ścieżkę do gry można pominąć i otworzyć plik przyciskiem „Otwórz”.
@@ -101,11 +101,14 @@ Przydatne opcje: `--onedir` (katalog z plikami zamiast jednego `.exe`, za to szy
 | Plik | Opis |
 |---|---|
 | `uruchom.bat` | uruchamianie dwuklikiem (tworzy venv i instaluje zależności) |
-| `clash_exe_config.py` | interfejs graficzny |
-| `clash_exe_patches.py` | wszystkie adresy i rodzaje danych (`PROFILES`), odczyt/zapis |
+| `clash_patcher/` | cały program (uruchomienie: `python -m clash_patcher`) |
+| `clash_patcher/exe/` | plik gry: co gdzie w nim leży i jak to odczytać i zapisać |
+| `clash_patcher/exe/profiles/` | adresy osobno dla każdej wersji gry (`dos_pl.py`, `win95.py`) |
+| `clash_patcher/manual/` | opisy ustawień i szczegóły techniczne okienek ⓘ |
+| `clash_patcher/ui/` | interfejs graficzny: widgety, zakładki (`ui/tabs/`), okno główne |
 | `CLASH_EXE_CONFIG.md` | tabela adresów, opis poprawek, jak dodać nowe znalezisko |
 | `tools/build_nofly_patch.py` | źródło asemblerowe poprawki „naziemne nie dołączają do latających” (`pip install -r requirements-dev.txt`) |
-| `build_exe.py` | budowanie `clash-exe-config.exe` z `clash_exe_config.py` (PyInstaller) |
+| `build_exe.py` | budowanie `clash-exe-config.exe` z pakietu `clash_patcher` (PyInstaller) |
 | `.github/workflows/build-exe.yml` | budowanie `.exe` na GitHub Actions przy każdej zmianie |
 
 Repozytorium nie zawiera plików gry (`.exe`, zapisów `.DAT`).

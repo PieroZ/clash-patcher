@@ -23,7 +23,7 @@ if errorlevel 1 (
     "venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :error
 )
 
-"venv\Scripts\python.exe" clash_exe_config.py %*
+"venv\Scripts\python.exe" -m clash_patcher %*
 if errorlevel 1 goto :error
 exit /b 0
 
