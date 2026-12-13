@@ -3,6 +3,11 @@
 Numer wersji jest w `clash_patcher/version.py`, widać go w tytule okna i w zakładce „Informacje”.
 
 ## Niewydane
+- Poprawki: nowa poprawka „Gniew Boży nie zawiesza walki”. W oryginale Gniew Boży, który dobije
+  oddział stojący poza widokiem pola bitwy, zawiesza grę w animacji jego śmierci (animacja
+  posuwa się tylko wtedy, gdy gra rysuje ginącą jednostkę). Trafia w to przede wszystkim walka
+  z komputerem. Po włączeniu gra przed animacją przewija widok do ginącego oddziału, tak samo
+  jak przy każdej innej śmierci. Tylko wersja DOS.
 - Kod podzielony na pakiet `clash_patcher` (warstwy `exe/`, `manual/`, `ui/`) zamiast dwóch
   plików po ~1,5 tys. linii; adresy każdej wersji gry w osobnym pliku, każda zakładka
   w osobnym module. Program działa tak samo, zmienia się tylko polecenie uruchomienia:

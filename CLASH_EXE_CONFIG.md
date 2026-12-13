@@ -38,6 +38,7 @@ Przy otwarciu każde znalezisko jest sprawdzane. Jeśli bajty pod adresem nie wy
 | Walka | Okopanie: oryginalnie obrona × 1,25, po zmianie obrona + N (kod `add …, N` + skok) | 0x5FE74, 0x5FF29 | 0x105DC |
 | Poprawki | Naziemne nie dołączają do latających nad niedostępnym terenem (nowy kod + 2–3 wstawki) | 0x2D54, 0x74847, 0x74A92, kod 0x13B820 | 0x22076, 0x2211B, 0x223C9, kod 0xE8C20 |
 | | Zmęczenie zatrzymuje się na 100, a nie przekręca na zero (2 × 46 B kodu) | 0x61C7A, 0x61D5A | — |
+| | Gniew Boży nie zawiesza walki (98 B kodu) | 0x7B0CA | — |
 | Kody | 11 kodów (XOR 0x32, stała maks. długość) | od 0x14CCE3 | od 0xFDA3A |
 
 ID jednostek jak na http://clash.y0.pl/adresy-jednostek/ (00 Pospolite ruszenie … 1D Ważka, 1E Smok).
@@ -183,6 +184,65 @@ a `FixesTab.listeners` odświeża ostrzeżenie po każdym jego przestawieniu.
 
 Wersji Windows poprawka nie obejmuje – adresy tych dwóch funkcji w `clash95.exe` nie były
 sprawdzone na pliku (tak samo jak cała „siła darów”).
+
+## Poprawka „Gniew Boży nie zawiesza walki”
+
+Strona walki taktycznej, która przez dwie tury z rzędu nic nie zrobi (nie ruszy się, nie zaatakuje
+i nie wystrzeli), dostaje **Gniew Boży**: kod `GodAnger` (**plik 0x7AD50**, kod 0x41950) pokazuje
+komunikat i błyskawicę, a potem każdemu z 22 slotów oddziałów walki należących do karanej strony
+odejmuje `Random(20,30)` żołnierzy i oddział, któremu zostanie mniej niż jeden, oddaje funkcji
+animacji śmierci `DeathAnim` (**plik 0x83EF3**, kod 0x4AAF3).
+
+Ta funkcja dla jednostki **naziemnej** ustawia przezroczystość na 255 i kręci się w pętli
+(od 0x83F6D), dopóki nie spadnie ona do zera:
+
+```
+while (przezroczystość != 0) {
+    Battle_Idle();                 // 0x80CC5
+    Battle_RedrawUnitArea(idx);    // 0x81149 + kafelki sąsiednie
+}
+```
+
+Przezroczystość zmienia jednak **tylko** kod rysujący jednostkę (0x7E77A), a kod przerysowania
+kafelka (0x7FC3B) wychodzi od razu, gdy kafelek leży poza widokiem (`bitwa+0x328`, `bitwa+0x32C`,
+widok ma 7 × 7 kafelków). Dla jednostki poza widokiem nic więc tej liczby nie rusza i **pętla nie
+kończy się nigdy** – gra stoi, aż gracz ją zabije. Jednostki latające mają w tej samej funkcji
+drugą pętlę, liczoną zegarem, i tego błędu nie mają.
+
+Trafia w to przede wszystkim walka z komputerem: to komputer stoi czasem bezczynnie całą turę,
+a jego oddziały rzadko są wtedy wszystkie w widoku.
+
+Pozostałe miejsca wołające `DeathAnim` (animacja ataku 0x8314C, a przez nią atak wręcz i strzał)
+robią najpierw to samo:
+
+```
+if (!Battle_IsInView(x, y)) {      // 0x7ABCA
+    Battle_CenterOnUnit(idx);      // 0x82B1E: widok := jednostka - 3, z przycięciem
+    Battle_DrawField();            // 0x7FD80: przerysowanie całego widoku
+}
+```
+
+Gniew Boży jest jedynym miejscem, które tego nie robi, i poprawka dokłada mu dokładnie te trzy
+wiersze. Mieszczą się w pliku bez przenoszenia czegokolwiek, bo zaraz za wołaniem `DeathAnim`
+oryginał powtarza dwa zapisy, które ta funkcja i tak już zrobiła na swoim końcu
+(0x8432B–0x84384): `typ := -1` w rekordzie oddziału i zwolnienie kafelka pola bitwy. Te **98
+bajtów pod 0x7B0CA** poprawka zapisuje od nowa.
+
+Cztery wpisy relokacji z tego zakresu (0x7B0D3, 0x7B0E7, 0x7B101, 0x7B109; typ 7, obiekt danych,
+cel 0x7BF48 = stan bitwy) zostają co do bajtu na swoich miejscach: pierwszy jest operandem
+instrukcji `add ebx, [bitwa]`, a trzy pozostałe nowy kod omija dwoma skokami. Tablica relokacji
+się więc nie zmienia i nic w pliku się nie przesuwa – dopisanie własnego wpisu wymagałoby
+przebudowania jej całej, tak jak przy tekstach darów. W środek zmienianego zakresu nic nie skacze:
+oba skoki z początku pętli (0x7B08D i 0x7B0C8) celują w `jmp` pod 0x7B12C, czyli w pierwszy bajt
+za zakresem, którego poprawka nie rusza, a w całym pliku nie ma ani jednego innego skoku w ten
+zakres ani wpisu relokacji, który by w niego celował (sprawdzone na wszystkich 32 485 wpisach).
+
+Nowy kod używa tylko `eax`, `edx` i `ebx`, a wołane funkcje gry odkładają `ebx` na stos. Źródło
+asemblerowe: `tools/build_godanger_patch.py` (wymaga `pip install keystone-engine`); z podaną
+ścieżką do `CLASH.EXE` sprawdza też oryginalne bajty i cztery wpisy relokacji w prawdziwym pliku.
+
+Wersji Windows poprawka nie obejmuje – adresy tych funkcji w `clash95.exe` nie były sprawdzone
+na pliku.
 
 ## Dary świątyń i miejsc kultu: jak to działa w grze (tylko DOS)
 

@@ -10,10 +10,10 @@ from clash_patcher.exe.fields import (
 from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftTexts
 from clash_patcher.exe.walls import WallTable
 from clash_patcher.manual import (
-    DESC_NO_GROUND_ON_FLY, DESC_TIREDNESS_ADD, HOW_TIREDNESS_ADD, NOTE_SPLIT_ICON,
-    NOTE_TEMPLE_MISSION, TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD, details_codepatch,
-    details_cost_min, details_gift_amounts, details_temple, details_temple_mission,
-    details_walls)
+    DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_TIREDNESS_ADD, HOW_GOD_ANGER_DEATH,
+    HOW_TIREDNESS_ADD, NOTE_SPLIT_ICON, NOTE_TEMPLE_MISSION, TITLE_GOD_ANGER_DEATH,
+    TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD, details_codepatch, details_cost_min,
+    details_gift_amounts, details_temple, details_temple_mission, details_walls)
 
 
 # Bajty poprawki dla obu miejsc kodu dodajacych zmeczenie. Zmieniany fragment ma 46 bajtow
@@ -72,6 +72,44 @@ def _tiredness_sites():
     return [(off, _tiredness_code(_TIREDNESS_ORIG, slot),
              _tiredness_code(_TIREDNESS_NEW, slot, pad=True))
             for off, slot in _TIREDNESS_SITES.items()]
+
+
+# Bajty poprawki "Gniew Bozy nie zawiesza walki": 98 bajtow pod 0x7B0CA, czyli koniec petli po
+# oddzialach w kodzie Gniewu Bozego (funkcja od 0x7AD50). W oryginale lezy tam wolanie animacji
+# smierci i powtorzenie dwoch zapisow, ktore ta animacja i tak robi na swoim koncu
+# (0x8432B..0x84384): "typ := -1" w rekordzie oddzialu i zwolnienie kafelka pola bitwy. Dlatego
+# wchodzi tam dodatkowo sprawdzenie widoku, ktore przed animacja robi kazdy inny wolajacy ja kod.
+# Cztery dwordy wpisow relokacji (0x7B0D3, 0x7B0E7, 0x7B101, 0x7B109 - wszystkie na stan bitwy)
+# zostaja na swoich miejscach, bo nowy kod nie moze dopisac wlasnego wpisu do tablicy relokacji:
+# pierwszy jest operandem instrukcji "add ebx, [bitwa]", trzy pozostale sa omijane skokami.
+# Listing obu wersji kodu z komentarzami jest w HOW_GOD_ANGER_DEATH, a zrodlo asemblerowe
+# w tools/build_godanger_patch.py (to z niego sa te bajty).
+_GOD_ANGER_OFFSET = 0x7B0CA
+_GOD_ANGER_ORIG = (
+    "8b45f8 e8218e0000"                     # mov eax,[ebp-8]; call 0x83EF3 (animacja smierci)
+    " a148bf0700 6b55f81f 01d0"             # eax := &oddzial[i]                 <- wpis relokacji
+    " 66c78054030000ffff"                   # mov word [eax+0x354],0xFFFF  (typ := -1)
+    " a148bf0700 6b55f81f 01d0"             # to samo wyliczenie drugi raz       <- wpis relokacji
+    " 668b8058030000 25ffff0000 6bd828"     # ebx := x * 0x28
+    " a148bf0700 01c3"                      # ebx += bitwa                       <- wpis relokacji
+    " 8b1548bf0700 6b45f81f 01d0"           # i trzeci raz                       <- wpis relokacji
+    " 668b805a030000 25ffff0000 01c0 01d8"  # eax := ebx + y * 2
+    " 66c780fe050000ffff"                   # mov word [eax+0x5FE],0xFFFF  (kafelek := wolny)
+)
+_GOD_ANGER_NEW = (
+    "6b5df81f 909090"                       # imul ebx,[ebp-8],0x1F
+    " 031d48bf0700"                         # add ebx,[bitwa] -> rekord oddzialu <- wpis relokacji
+    " 0fb78358030000 0fb7935a030000"        # movzx eax,[ebx+0x358] (x); movzx edx,[ebx+0x35A] (y)
+    " eb04 48bf0700"                        # jmp 0x7B0EB (ominiecie wpisu relokacji)
+    " e8dafaffff 85c0"                      # call 0x7ABCA (Battle_IsInView); test eax,eax
+    " 7526"                                 # jne 0x7B11A - widac go, od razu animacja
+    " eb17"                                 # jmp 0x7B10D (ominiecie dwoch wpisow relokacji)
+    " 909090909090909090909048bf07009090909048bf0700"
+    " 8b45f8 e8097a0000"                    # mov eax,[ebp-8]; call 0x82B1E (widok na oddzial)
+    " e8664c0000"                           # call 0x7FD80 (przerysowanie pola bitwy)
+    " 8b45f8 e8d18d0000"                    # mov eax,[ebp-8]; call 0x83EF3 (animacja smierci)
+    " 90909090909090909090"                 # do 98 bajtow
+)
 
 
 # Teksty darow leza w pliku pod "wskaznik + DOS_TEXT_DELTA" (loader DOS/4GW dolicza baze).
@@ -192,6 +230,12 @@ DOS_PL = {
         # bajtowy add + dwa przyciecia -> suma w 32 bitach; bajty: _TIREDNESS_SITES wyzej
         CodePatch("tiredness_add", TITLE_TIREDNESS_ADD, _tiredness_sites(),
                   description=DESC_TIREDNESS_ADD, details=details_codepatch(HOW_TIREDNESS_ADD)),
+        # przewiniecie widoku do ginacego oddzialu, bo inaczej animacja smierci nie ma konca;
+        # bajty: _GOD_ANGER_ORIG / _GOD_ANGER_NEW wyzej
+        CodePatch("god_anger_death", TITLE_GOD_ANGER_DEATH,
+                  [(_GOD_ANGER_OFFSET, _GOD_ANGER_ORIG, _GOD_ANGER_NEW)],
+                  description=DESC_GOD_ANGER_DEATH,
+                  details=details_codepatch(HOW_GOD_ANGER_DEATH)),
         CheatTable("cheats", "Kody", cheat_entries([
             (0x14CCE3, 6), (0x14CCEA, 10), (0x14CCF5, 10), (0x14CD00, 7), (0x14CD08, 10),
             (0x14CD13, 12), (0x14CD20, 15), (0x14CD30, 7), (0x14CD38, 8), (0x14CD41, 4), (0x14CD46, 4)])),

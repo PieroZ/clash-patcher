@@ -34,9 +34,10 @@ Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
 - **Punkty akcji**: koszt i wymagane minimum PA przy dzieleniu i łączeniu oddziałów.
 - **Walka**: premia za okopanie (oryginalne ×1,25 albo stałe +N).
 - **Poprawki**: poprawki błędów gry: blokada exploita z dołączaniem jednostek naziemnych
-  do latających stojących nad wodą / kraterem oraz przekręcanie się zmęczenia (dodanie więcej
+  do latających stojących nad wodą / kraterem; przekręcanie się zmęczenia (dodanie więcej
   niż 27 zmęczenia daje zmęczonym jednostkom zerowe zmęczenie zamiast kary – trafia w to
-  oryginalna KSIĘGA PLAG z +50).
+  oryginalna KSIĘGA PLAG z +50); zawieszanie się gry, gdy Gniew Boży dobije w walce taktycznej
+  oddział stojący poza widokiem (najczęściej w walce z komputerem).
 - **Kody**: treść 11 kodów (cheatów) wbudowanych w grę.
 
 Przy tytule każdej ramki (i w prawym górnym rogu niektórych zakładek) jest ikona **ⓘ**.
@@ -108,6 +109,7 @@ Przydatne opcje: `--onedir` (katalog z plikami zamiast jednego `.exe`, za to szy
 | `clash_patcher/ui/` | interfejs graficzny: widgety, zakładki (`ui/tabs/`), okno główne |
 | `CLASH_EXE_CONFIG.md` | tabela adresów, opis poprawek, jak dodać nowe znalezisko |
 | `tools/build_nofly_patch.py` | źródło asemblerowe poprawki „naziemne nie dołączają do latających” (`pip install -r requirements-dev.txt`) |
+| `tools/build_godanger_patch.py` | źródło asemblerowe poprawki „Gniew Boży nie zawiesza walki” (jw.; z podaną ścieżką do `CLASH.EXE` sprawdza też bajty i wpisy relokacji w pliku) |
 | `build_exe.py` | budowanie `clash-exe-config.exe` z pakietu `clash_patcher` (PyInstaller) |
 | `.github/workflows/build-exe.yml` | budowanie `.exe` na GitHub Actions przy każdej zmianie |
 
