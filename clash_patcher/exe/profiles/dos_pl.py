@@ -10,10 +10,11 @@ from clash_patcher.exe.fields import (
 from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftTexts
 from clash_patcher.exe.walls import WallTable
 from clash_patcher.manual import (
-    DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_TIREDNESS_ADD, HOW_GOD_ANGER_DEATH,
-    HOW_TIREDNESS_ADD, NOTE_SPLIT_ICON, NOTE_TEMPLE_MISSION, TITLE_GOD_ANGER_DEATH,
-    TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD, details_codepatch, details_cost_min,
-    details_gift_amounts, details_temple, details_temple_mission, details_walls)
+    DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_QUEEN_MARRIAGE_RETRY, DESC_TIREDNESS_ADD,
+    HOW_GOD_ANGER_DEATH, HOW_QUEEN_MARRIAGE_RETRY, HOW_TIREDNESS_ADD, NOTE_SPLIT_ICON,
+    NOTE_TEMPLE_MISSION, TITLE_GOD_ANGER_DEATH, TITLE_QUEEN_MARRIAGE_RETRY, TITLE_TEMPLE_MISSION,
+    TITLE_TIREDNESS_ADD, details_codepatch, details_cost_min, details_gift_amounts,
+    details_temple, details_temple_mission, details_walls)
 
 
 # Bajty poprawki dla obu miejsc kodu dodajacych zmeczenie. Zmieniany fragment ma 46 bajtow
@@ -236,6 +237,14 @@ DOS_PL = {
                   [(_GOD_ANGER_OFFSET, _GOD_ANGER_ORIG, _GOD_ANGER_NEW)],
                   description=DESC_GOD_ANGER_DEATH,
                   details=details_codepatch(HOW_GOD_ANGER_DEATH)),
+        # Odmowa slubu nie zapisuje juz stanu "nigdy" (-1), tylko zostawia 0 ("jeszcze nieżonaty"),
+        # wiec Queen_NewTurn (plik 0xA47A4) sklada propozycje jeszcze raz w nastepnej turze gracza.
+        # Zmienia sie tylko argument instrukcji: dlugosc i polozenie kodu zostaja takie same,
+        # a w tych bajtach nie ma ani jednego wpisu relokacji (najblizsze: 0xA48EA i 0xA48F0).
+        CodePatch("queen_marriage_retry", TITLE_QUEEN_MARRIAGE_RETRY,
+                  [(0xA48FA, "c68083280200ff", "c6808328020000")],
+                  description=DESC_QUEEN_MARRIAGE_RETRY,
+                  details=details_codepatch(HOW_QUEEN_MARRIAGE_RETRY)),
         CheatTable("cheats", "Kody", cheat_entries([
             (0x14CCE3, 6), (0x14CCEA, 10), (0x14CCF5, 10), (0x14CD00, 7), (0x14CD08, 10),
             (0x14CD13, 12), (0x14CD20, 15), (0x14CD30, 7), (0x14CD38, 8), (0x14CD41, 4), (0x14CD46, 4)])),

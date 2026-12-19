@@ -39,6 +39,7 @@ Przy otwarciu każde znalezisko jest sprawdzane. Jeśli bajty pod adresem nie wy
 | Poprawki | Naziemne nie dołączają do latających nad niedostępnym terenem (nowy kod + 2–3 wstawki) | 0x2D54, 0x74847, 0x74A92, kod 0x13B820 | 0x22076, 0x2211B, 0x223C9, kod 0xE8C20 |
 | | Zmęczenie zatrzymuje się na 100, a nie przekręca na zero (2 × 46 B kodu) | 0x61C7A, 0x61D5A | — |
 | | Gniew Boży nie zawiesza walki (98 B kodu) | 0x7B0CA | — |
+| | Po odmowie ślubu poseł z propozycją małżeństwa wraca (1 bajt z 7-bajtowej instrukcji) | 0xA48FA | — |
 | Kody | 11 kodów (XOR 0x32, stała maks. długość) | od 0x14CCE3 | od 0xFDA3A |
 
 ID jednostek jak na http://clash.y0.pl/adresy-jednostek/ (00 Pospolite ruszenie … 1D Ważka, 1E Smok).
@@ -242,6 +243,55 @@ asemblerowe: `tools/build_godanger_patch.py` (wymaga `pip install keystone-engin
 ścieżką do `CLASH.EXE` sprawdza też oryginalne bajty i cztery wpisy relokacji w prawdziwym pliku.
 
 Wersji Windows poprawka nie obejmuje – adresy tych funkcji w `clash95.exe` nie były sprawdzone
+na pliku.
+
+## Zmiana „po odmowie ślubu poseł z propozycją małżeństwa wraca”
+
+To nie jest poprawka błędu, tylko zmiana zachowania gry (kod nadal jest w zakładce „Poprawki”).
+Królową prowadzi `Queen_NewTurn` (**plik 0xA47A4**, kod 0x6B3A4), wołana na początku każdej tury
+gracza; w 7. misji kampanii chrześcijańskiej (misja 6 pola `0x222F1`) gra pomija ją w całości.
+Stan królowej leży w rekordzie gracza pod `+0x58B`, w kodzie `[eax+0x22883]`: `0` = jeszcze
+nieżonaty, `-1` = nigdy (odmowa albo ucieczka), `1..9` = nastrój. Przy stanie `0` i
+`Player_GetStrength >= 1000` gra losuje portret, odtwarza `p_posla` i pokazuje okno z propozycją
+(`NewQueenWindow`, **plik 0x9C4BB**). Komputer zawsze się zgadza, więc do zapisu odmowy nie
+dochodzi nigdy. Gracz, który odmówi, dostaje `-1` i poseł nie wraca już do końca gry:
+
+```
+0xA4891  83 7D FC 00                    cmp  dword [ebp-4], 0          ; odpowiedź z okna
+0xA4895  74 51                          je   0xA48E8                   ; „nie”
+0xA4897  ...                            stan := 5, następne zdarzenie za Random(5,8) tur
+0xA48E6  EB 19                          jmp  0xA4901
+0xA48E8  8B 15 EC 45 07 00              mov  edx, [0x745EC]            ; wpis relokacji
+0xA48EE  69 05 F4 45 07 00 8F 05 00 00  imul eax, [0x745F4], 0x58F     ; wpis relokacji
+0xA48F8  01 D0                          add  eax, edx
+0xA48FA  C6 80 83 28 02 00 FF           mov  byte [eax+0x22883], 0xFF  ; stan := -1
+0xA4901  E9 22 05 00 00                 jmp  0xA4E28                   ; koniec funkcji
+```
+
+Zmiana to jeden bajt: `C6 80 83 28 02 00 FF` → `C6 80 83 28 02 00 00` pod **plik 0xA48FA**,
+czyli argument `FF` → `00` pod **plik 0xA4900**. Stan `0` to ten sam, od którego zaczyna każdy
+gracz, więc w następnej turze gra wchodzi w tę samą gałąź i składa propozycję jeszcze raz –
+dopóki gracz się nie zgodzi (stan `5`) albo siła królestwa nie spadnie poniżej 1000. Nic innego
+nie musi się ruszać: w zakresie 0xA48FA–0xA4900 nie ma ani jednego wpisu relokacji (najbliższe to
+0xA48EA i 0xA48F0, operandy dwóch instrukcji wyżej), długość i położenie instrukcji zostają takie
+same i nic nie skacze w jej środek. Wyłączenie zmiany przywraca `FF`, czyli oryginał co do bajtu.
+
+Ten sam bajt `C6 80 83 28 02 00 FF` występuje w pliku jeszcze dwa razy i zmiana celowo ich nie
+rusza: **plik 0xA4A57** (królowa z nastrojem 1 odchodzi) oraz **plik 0x71344**
+(`Building_Destroy`: gracz stracił ostatni budynek). Te dwa przypadki nadal kończą sprawę na
+zawsze – zmiana dotyczy wyłącznie odmowy.
+
+Między kolejnymi propozycjami nie ma przerwy (poseł wraca w każdej następnej turze), bo gałąź
+stanu `0` kończy się skokiem do 0xA4E28 jeszcze przed sprawdzeniem licznika następnego zdarzenia
+(`+0x22885`). Odliczanie wymagałoby dodatkowych instrukcji, a w tej funkcji nie ma na nie
+miejsca: prawie każda jej instrukcja ma wpis relokacji, więc nic nie da się przesunąć, a jedyne
+wolne miejsce na końcu sekcji kodu jest już zajęte przez poprawkę „naziemne nie dołączają do
+latających” razem z polem rozmiaru obiektu LE pod `0x2D54`.
+
+W zapisanej grze, w której gracz już odmówił, stan `-1` siedzi w samym zapisie i zmiana go nie
+cofnie – działa od następnej odmowy, czyli w praktyce od nowej gry.
+
+Wersji Windows zmiana nie obejmuje – adresy tej funkcji w `clash95.exe` nie były sprawdzone
 na pliku.
 
 ## Dary świątyń i miejsc kultu: jak to działa w grze (tylko DOS)

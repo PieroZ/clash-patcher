@@ -189,6 +189,72 @@ HOW_GOD_ANGER_DEATH = (
 )
 
 
+TITLE_QUEEN_MARRIAGE_RETRY = "Po odmowie ślubu poseł z propozycją małżeństwa wraca"
+
+DESC_QUEEN_MARRIAGE_RETRY = (
+    'Zmienia zachowanie gry (to nie jest poprawka błędu): propozycję małżeństwa z córką króla '
+    'Wolfganga gra składa raz – w pierwszej turze, w której siła królestwa gracza sięgnie 1000 – '
+    'i odmowa jest ostateczna, bo gra zapisuje wtedy graczowi stan królowej „nigdy”. Kto raz '
+    'odmówił, nie zobaczy posła do końca rozgrywki, a razem z nim traci potomków, których królowa '
+    'rodzi co kilka tur (każdy to darmowy dowódca w zamku). Po włączeniu odmowa zostawia stan '
+    '„jeszcze nieżonaty”, więc poseł – razem z filmikiem o swoim przybyciu – wraca na początku '
+    'każdej następnej tury gracza, dopóki ten się nie zgodzi albo siła królestwa nie spadnie '
+    'poniżej 1000. Zgoda działa dokładnie jak w oryginale: królowa wprowadza się z nastrojem 5. '
+    'Odejście obrażonej królowej (nastrój spadł do 1) i utrata wszystkich budynków nadal kończą '
+    'sprawę na zawsze – zmiana dotyczy wyłącznie odmowy. Komputer propozycję zawsze przyjmuje, '
+    'więc jego nie dotyczy w ogóle. W zapisanej grze, w której gracz już odmówił, stan „nigdy” '
+    'siedzi w samym zapisie i zmiana go nie cofnie: działa od następnej odmowy, czyli w praktyce '
+    'od nowej gry. Tylko wersja DOS.'
+)
+
+HOW_QUEEN_MARRIAGE_RETRY = (
+    '<p>Królową prowadzi funkcja <code>Queen_NewTurn</code> (<b>plik 0xA47A4</b>, kod '
+    '<code>0x6B3A4</code>), wołana na początku każdej tury gracza (poza 7. misją kampanii '
+    'chrześcijańskiej, w której gra pomija ją w całości). Stan królowej leży w rekordzie gracza '
+    'pod <code>+0x58B</code> i w kodzie jest adresowany jako <code>[eax+0x22883]</code>: '
+    '<code>0</code> = jeszcze nieżonaty, <code>-1</code> = nigdy (odmowa albo ucieczka), '
+    '<code>1</code>–<code>9</code> = nastrój (<code>9</code> = w następnej turze rodzi się '
+    'potomek, <code>1</code> = w następnej turze królowa odchodzi).</p>'
+    '<p>Przy stanie <code>0</code> i sile królestwa co najmniej 1000 gra losuje portret, odtwarza '
+    'filmik <code>p_posla</code> i pokazuje okno z propozycją (<code>NewQueenWindow</code>, '
+    '<b>plik 0x9C4BB</b>). Dalej są dwie drogi:</p>'
+    '<pre>'
+    '0xA4891  83 7D FC 00                   cmp  dword [ebp-4], 0      ; odpowiedź z okna\n'
+    '0xA4895  74 51                         je   0xA48E8               ; „nie”\n'
+    '0xA4897  ...                           stan := 5, następne zdarzenie za Random(5,8) tur\n'
+    '0xA48E6  EB 19                         jmp  0xA4901\n'
+    '0xA48E8  8B 15 EC 45 07 00             mov  edx, [0x745EC]        ; &lt;- wpis relokacji\n'
+    '0xA48EE  69 05 F4 45 07 00 8F 05 00 00 imul eax, [0x745F4], 0x58F ; &lt;- wpis relokacji\n'
+    '0xA48F8  01 D0                         add  eax, edx\n'
+    '0xA48FA  C6 80 83 28 02 00 FF          mov  byte [eax+0x22883], 0xFF   ; stan := -1\n'
+    '0xA4901  E9 22 05 00 00                jmp  0xA4E28               ; koniec funkcji'
+    '</pre>'
+    '<p>Poprawka zmienia w tym jeden bajt – argument <code>FF</code> pod <code>0xA4900</code> '
+    'na <code>00</code>:</p>'
+    '<pre>'
+    'C6 80 83 28 02 00 00          mov  byte [eax+0x22883], 0      ; stan := 0 (jeszcze nieżonaty)'
+    '</pre>'
+    '<p>Stan <code>0</code> to ten sam, od którego zaczyna każdy gracz, więc w następnej turze gra '
+    'wchodzi w tę samą gałąź i składa propozycję jeszcze raz. Instrukcja nie zmienia ani długości, '
+    'ani położenia, nic nie skacze w jej środek, a w zmienianych bajtach '
+    '(<code>0xA48FA</code>–<code>0xA4900</code>) nie ma ani jednego wpisu relokacji – najbliższe '
+    'to <code>0xA48EA</code> i <code>0xA48F0</code>, czyli operandy dwóch instrukcji wyżej. '
+    'W pliku nie trzeba więc poprawiać niczego poza tym jednym bajtem.</p>'
+    '<p>Ten sam zapis „stan := -1” gra robi jeszcze w dwóch miejscach i poprawka celowo ich nie '
+    'rusza: <code>0xA4A57</code> (królowa z nastrojem 1 odchodzi i przy okazji zabiera złoto, '
+    'zsyła zarazę albo niszczy zamek) oraz <code>0x71344</code> (<code>Building_Destroy</code>: '
+    'gracz stracił ostatni budynek). Poprawka odblokowuje wyłącznie drogę odmowy.</p>'
+    '<p>Między kolejnymi propozycjami nie ma przerwy, bo gałąź stanu <code>0</code> kończy się '
+    'skokiem jeszcze przed sprawdzeniem licznika następnego zdarzenia (<code>+0x22885</code>), '
+    'a na odliczanie tur nie ma w tej funkcji miejsca: prawie każda jej instrukcja ma wpis '
+    'relokacji, więc nic nie da się przesunąć, a jedyne wolne miejsce na końcu sekcji kodu jest '
+    'już zajęte przez poprawkę „naziemne nie dołączają do latających” razem z polem rozmiaru '
+    'obiektu LE pod <code>0x2D54</code>, które obie poprawki musiałyby zmieniać naraz.</p>'
+    '<p>Wersji Windows poprawka nie obejmuje – adresów tej funkcji w <code>clash95.exe</code> nie '
+    'sprawdzono na pliku.</p>'
+)
+
+
 DESC_GIFTS = (
     'Co i z jakim prawdopodobieństwem można dostać w świątyni (religia chrześcijańska) i w miejsc'
     'u kultu (religia pogańska). Gra ma cztery osobne tabele: dla każdej religii inną dla gracz'

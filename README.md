@@ -33,11 +33,13 @@ Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
 - **Mury**: koszt (0–255 sztuk złota) i czas (1–255 tur) rozbudowy muru do 2. i 3. poziomu.
 - **Punkty akcji**: koszt i wymagane minimum PA przy dzieleniu i łączeniu oddziałów.
 - **Walka**: premia za okopanie (oryginalne ×1,25 albo stałe +N).
-- **Poprawki**: poprawki błędów gry: blokada exploita z dołączaniem jednostek naziemnych
-  do latających stojących nad wodą / kraterem; przekręcanie się zmęczenia (dodanie więcej
-  niż 27 zmęczenia daje zmęczonym jednostkom zerowe zmęczenie zamiast kary – trafia w to
+- **Poprawki**: poprawki błędów gry i drobne zmiany zachowania: blokada exploita z dołączaniem jednostek
+  naziemnych do latających stojących nad wodą / kraterem; przekręcanie się zmęczenia (dodanie
+  więcej niż 27 zmęczenia daje zmęczonym jednostkom zerowe zmęczenie zamiast kary – trafia w to
   oryginalna KSIĘGA PLAG z +50); zawieszanie się gry, gdy Gniew Boży dobije w walce taktycznej
-  oddział stojący poza widokiem (najczęściej w walce z komputerem).
+  oddział stojący poza widokiem (najczęściej w walce z komputerem); a także zmiana
+  nieobowiązkowa: po odmowie ślubu z królową poseł z propozycją wraca w następnych turach,
+  zamiast znikać do końca gry.
 - **Kody**: treść 11 kodów (cheatów) wbudowanych w grę.
 
 Przy tytule każdej ramki (i w prawym górnym rogu niektórych zakładek) jest ikona **ⓘ**.
