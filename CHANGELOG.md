@@ -21,16 +21,43 @@ Numer wersji jest w `clash_patcher/version.py`, widać go w tytule okna i w zak�
   (a z nim potomkowie, których królowa rodzi co kilka tur). Po włączeniu odmowa zostawia stan
   „jeszcze nieżonaty” i propozycja wraca w każdej następnej turze gracza, dopóki ten się nie
   zgodzi; ucieczka obrażonej królowej i utrata wszystkich budynków nadal kończą sprawę na
-  zawsze. Jeden bajt pod 0xA4900, tylko wersja DOS.
+  zawsze. Jeden bajt pod 0xA4900, tylko wersja DOS.9
 - Poprawki: nowa poprawka „Gniew Boży nie zawiesza walki”. W oryginale Gniew Boży, który dobije
   oddział stojący poza widokiem pola bitwy, zawiesza grę w animacji jego śmierci (animacja
   posuwa się tylko wtedy, gdy gra rysuje ginącą jednostkę). Trafia w to przede wszystkim walka
   z komputerem. Po włączeniu gra przed animacją przewija widok do ginącego oddziału, tak samo
   jak przy każdej innej śmierci. Tylko wersja DOS.
+- Narzędzia: źródła asemblerowe nowych zmian kodu gry są w `tools/`: `build_godanger_patch.py`
+  (Gniew Boży), `build_cavalry_patch.py` (Rycerstwo i Ciężka jazda) i `build_footrest_patch.py`
+  (regeneracja jednostek pieszych). Z podaną ścieżką do `CLASH.EXE` sprawdzają też oryginalne
+  bajty i wpisy relokacji w pliku.
 - Kod podzielony na pakiet `clash_patcher` (warstwy `exe/`, `manual/`, `ui/`) zamiast dwóch
   plików po ~1,5 tys. linii; adresy każdej wersji gry w osobnym pliku, każda zakładka
   w osobnym module. Program działa tak samo, zmienia się tylko polecenie uruchomienia:
   `python -m clash_patcher` (`uruchom.bat` jak dotąd).
+- Świątynia i port: kolejność wpisów w tabelach darów można zmieniać strzałkami w nowej kolumnie
+  „Kolejność” (zamiana z sąsiednim wpisem). Dar, przedmiot, waga i tekst przechodzą razem; tekst
+  zostaje na miejscu tylko wtedy, gdy w danym pliku tekstów nie da się zmienić. Kolejność zmienia
+  szanse tylko na brzegach tabeli: pierwszy wpis ma o jedną szansę więcej, niż wynika z jego wagi,
+  a ostatni o jedną mniej. Tylko wersja DOS.
+- Okno programu: szary tekst pomocniczy jest czytelny także w ciemnym motywie, wiersze tabel darów
+  mają zwykłą wysokość (tekst daru w jednym wierszu, całość w podpowiedzi), a okno otwiera się
+  w rozmiarze 1280 × 864 zamiast 900 × 760. W tytule okna oraz na listach jednostek i darów
+  zamiast półpauzy jest dwukropek.
+- Poprawki: nowa poprawka „Zmęczenie zatrzymuje się na 100, a nie przekręca na zero”. W oryginale
+  dodanie więcej niż 27 zmęczenia może przekręcić licznik mocno zmęczonej jednostki i zamiast kary
+  dać jej pełny wypoczynek. Trafia w to KSIĘGA PLAG (+50) przy zmęczeniu 78 lub większym.
+  Po włączeniu zmęczenie dochodzi najwyżej do 100, a zakładka „Świątynia i port” przestaje
+  ostrzegać przed takimi wartościami. Tylko wersja DOS.
+- Świątynia i port: wiadomo już, w których misjach gra losuje z osobnej listy jednostek: w 3. i 7.
+  misji obu kampanii. Ustawienie nazywa się teraz „Świątynia: wariant z misji 3 i 7 obu kampanii”
+  (wcześniej „wariant w wybranych misjach”), a jego opis ma tabelę z mapami i celami tych misji.
+- Opisy: długie szare opisy przy polach są teraz w osobnych oknach pod ikoną ⓘ (przy tytule ramki
+  albo w prawym górnym rogu niektórych zakładek). Okno mówi, co ustawienie zmienia w grze, a niżej
+  podaje szczegóły techniczne: offsety w pliku, instrukcje i źródło informacji.
+- Dokumentacja: `CLASH_EXE_CONFIG.md` opisuje nowe ustawienia i poprawki (adresy, listingi kodu),
+  układ pakietu, dodawanie opisów ⓘ oraz misje 3 i 7 obu kampanii. Większość adresów funkcji gry
+  to teraz offsety w pliku zamiast adresów w pamięci.
 
 ## 1.1.0 – 2026-11-09
 - Punkty akcji: minimum dzielenia ustawia teraz także kolor krzyżyka na ikonce jednostki
