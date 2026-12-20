@@ -7,9 +7,10 @@ from clash_patcher.plural import places_locative
 
 
 # `details` znaleziska to fragment HTML pokazywany w osobnym oknie po nacisnieciu ikony "i".
-# Trafia tu to, co przy zwyklym korzystaniu z programu jest szumem: offsety w pliku, instrukcje,
-# nazwy funkcji gry i to, skad informacja pochodzi. Opis obok pola ma zostac krotki i mowic
-# przede wszystkim, co ustawienie zmienia w grze.
+# Trafia tu to, co przy zwyklym korzystaniu z programu jest szumem: offsety w pliku, instrukcje
+# i to, skad informacja pochodzi. Funkcje gry opisujemy tym, co robia, i offsetem w pliku, bez
+# nazw, bo nazwy nic czytelnikowi nie mowia. Opis obok pola ma zostac krotki i mowic przede
+# wszystkim, co ustawienie zmienia w grze.
 #
 # Wartoscia moze byc gotowy tekst albo funkcja f(znalezisko) -> tekst. Druga postac pozwala
 # wypisac offsety samego znaleziska zamiast powtarzac je w tekscie, dzieki czemu wersja DOS
@@ -39,7 +40,7 @@ def details_temple(ft):
         "<tr><td>liczba losowanych pozycji: operand instrukcji <code>mov edx, N-1</code></td>"
         f"<td><code>0x{ft.count_instr.value_offset:X}</code></td></tr>"
         "</table>"
-        "<p>W kodzie leży <b>N-1</b>, bo gra woła <code>Random(0, N-1)</code>; program pokazuje "
+        "<p>W kodzie leży <b>N-1</b>, bo gra losuje liczbę od 0 do N-1; program pokazuje "
         "i zapisuje zwykłe N. Pozycje powyżej N zostają w pliku nietknięte, więc można je trzymać "
         "jako zapas i włączyć później, podnosząc „Losowane pozycje”.</p>"
         "<p><b>Kiedy ta lista nie działa</b></p>"
@@ -119,8 +120,8 @@ DETAILS_GIFT_TABLES = (
     "świątyni (<code>0x95535</code>) po religii właściciela armii i po tym, czy gracz jest "
     "człowiekiem.</p>"
     "<p><b>Jak liczona jest szansa</b></p>"
-    "<p>Losowanie (<code>0x9502C</code>) sumuje wagi wszystkich wpisów (S), bierze "
-    "<code>r = Random(0, S-1)</code> i wybiera pierwszy wpis, dla którego suma wag do niego "
+    "<p>Losowanie (<code>0x9502C</code>) sumuje wagi wszystkich wpisów (S), bierze losową "
+    "liczbę <code>r</code> od 0 do S-1 i wybiera pierwszy wpis, dla którego suma wag do niego "
     "włącznie jest ≥ r. <b>Oryginalny błąd:</b> <code>r = 0</code> zawsze trafia w pierwszy wpis, "
     "więc ma on o jedną szansę więcej, niż wynika z wagi, a ostatni o jedną mniej "
     "(<code>r</code> nigdy nie dochodzi do S). Kolumna „Szansa” liczy to dokładnie tym samym "
@@ -219,7 +220,7 @@ def details_tiredness_gain(ft):
         for ins, label in ft.sites)
     return (
         "<p><b>Co jest zmieniane</b></p>"
-        "<p>Gra dodaje zmęczenie funkcją <code>Unit_AddTiredness</code> (plik <code>0x61CAF</code>). "
+        "<p>Zmęczenie dodaje całemu oddziałowi funkcja od <code>0x61CAF</code>. "
         "W czterech miejscach przed jej wywołaniem stoi <code>mov edx, 10</code> "
         "(<code>BA 0A 00 00 00</code>); program zmienia tylko ten operand, we wszystkich miejscach "
         "na tę samą liczbę 0–10:</p>"
@@ -249,18 +250,19 @@ def details_foot_recovery(ft):
         "<p><b>Gdzie to jest w pliku</b></p>"
         + _TBL +
         "<tr><th align='left'>Co</th><th align='left'>Offset</th></tr>"
-        "<tr><td>kod odpoczynku (70 bajtów, <code>SubUnit_PredRested</code>)</td>"
+        "<tr><td>kod sprawdzający, czy jednostka odpoczywała (70 bajtów)</td>"
         f"<td><code>0x{ft.code_offset:X}</code></td></tr>"
-        "<tr><td>wywołanie w <code>Building_RestTroops</code> (przekierowane)</td>"
+        "<tr><td>wywołanie w kodzie odpoczynku załogi (przekierowane)</td>"
         f"<td><code>0x{ft.call_offset:X}</code></td></tr>"
         "</table>"
         "<p><b>Jak to działa</b></p>"
-        "<p>Na mapie <code>Unit_NewTurn</code> woła <code>Unit_AddTiredness(jednostka, -20, "
-        "SubUnit_PredRested)</code>. <code>SubUnit_PredRested</code> mówi, czy jednostka "
-        "odpoczywała, i tylko to wywołanie jej używa. Nowy kod dla jednostki pieszej sam odejmuje "
-        "wybraną liczbę i odpowiada „nie”, więc gra pomija własne −20; dla pozostałych "
-        "odpowiada jak dawniej.</p>"
-        "<p>W zamku i twierdzy <code>Building_RestTroops</code> woła funkcję z liczbą −50. To "
+        "<p>Na mapie kod początku tury oddziałów (<code>0x607F3</code>) woła funkcję dodającą "
+        "zmęczenie (<code>0x61CAF</code>) z liczbą −20, ale tylko dla jednostek, które odpoczywały. "
+        f"Sprawdza to kod pod <code>0x{ft.code_offset:X}</code>, używany tylko w tym wywołaniu. "
+        "Nowy kod dla jednostki pieszej sam odejmuje wybraną liczbę i odpowiada „nie”, więc gra "
+        "pomija własne −20; dla pozostałych odpowiada jak dawniej.</p>"
+        "<p>W zamku i twierdzy kod odpoczynku załogi (<code>0x6FAFE</code>) woła funkcję dodającą "
+        "zmęczenie jednej jednostce (<code>0x61C1D</code>) z liczbą −50. To "
         "wywołanie jest przekierowane do krótkiej procedury w tych samych 70 bajtach, która "
         "dla jednostek pieszych podmienia −50 i skacze do oryginalnej funkcji.</p>"
         "<p><b>Szablon kodu</b> (<code>NN</code> = 2 × krok, <code>ZZ</code> = −5 × krok jako "
@@ -281,7 +283,7 @@ def details_foot_recovery(ft):
         "060789  jae  0x6078E\n"
         "06078B  push ZZ                     ; piesza: ZZ zamiast −50\n"
         "06078D  pop  edx\n"
-        "06078E  jmp  0x61C1D                ; SubUnit_AddTiredness\n"
+        "06078E  jmp  0x61C1D                ; oryginalna funkcja dodająca zmęczenie\n"
         "060793  push ecx\n"
         "060794  push edx\n"
         "060795  movzx ecx, word [eax]       ; typ jednostki\n"

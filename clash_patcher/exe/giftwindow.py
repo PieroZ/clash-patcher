@@ -6,7 +6,7 @@ za pergamin ani na obrazek daru.
 from clash_patcher.exe.mazovia import mazovia_decode, mazovia_encode
 
 
-# Tekst daru rysuje TempleWindow (0x5B9DC): pergamin z temple.s32 (klatka 0x16, 329x178 px,
+# Tekst daru rysuje kod okienka daru (0x94DDC): pergamin z temple.s32 (klatka 0x16, 329x178 px,
 # od y = 150, i klatka 0x17 obok niej, 311x168 px, od y = 156 - razem y 150..327), obrazek daru
 # (kazda klatka 58x39 px) w (294, 285), czyli x 294..351 i y 285..323,
 # i tekst czcionka 0x11 (gfx\BUD_INFO.SFN, odstep 1 px za znakiem, wiersz co 20 px) miedzy

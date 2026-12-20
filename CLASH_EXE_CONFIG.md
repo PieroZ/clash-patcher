@@ -36,8 +36,8 @@ Przy otwarciu każde znalezisko jest sprawdzane. Jeśli bajty pod adresem nie wy
 | Punkty akcji | Koszt dzielenia (+ 2 warunki minimum + kolor krzyżyka na ikonce jednostki) | 0x74DAD, 0x74A48, 0x74A9F, 0x751F3 | 0x225F2, 0x2239A, 0x223D2, 0x22AC9 |
 | | Koszt łączenia (+ warunek minimum) | 0x7485E, 0x74851 | 0x22142, 0x22126 |
 | Walka | Okopanie: oryginalnie obrona × 1,25, po zmianie obrona + N (kod `add …, N` + skok) | 0x5FE74, 0x5FF29 | 0x105DC |
-| Zmęczenie | Męczenie się jednostek: 4 × `mov edx, 10` przed `Unit_AddTiredness` (operand 0–10) | 0x608C7, 0x6B40C, 0x6B422, 0x6BE23 | — |
-| | Regeneracja zmęczenia jednostek pieszych (70 B kodu + wywołanie w `Building_RestTroops`) | 0x60764, 0x6FB61 | — |
+| Zmęczenie | Męczenie się jednostek: 4 × `mov edx, 10` przed wywołaniem funkcji 0x61CAF (operand 0–10) | 0x608C7, 0x6B40C, 0x6B422, 0x6BE23 | — |
+| | Regeneracja zmęczenia jednostek pieszych (70 B kodu + wywołanie w kodzie odpoczynku załogi) | 0x60764, 0x6FB61 | — |
 | Poprawki | Naziemne nie dołączają do latających nad niedostępnym terenem (nowy kod + 2–3 wstawki) | 0x2D54, 0x74847, 0x74A92, kod 0x13B820 | 0x22076, 0x2211B, 0x223C9, kod 0xE8C20 |
 | | Zmęczenie zatrzymuje się na 100, a nie przekręca na zero (2 × 46 B kodu) | 0x61C7A, 0x61D5A | — |
 | | Gniew Boży nie zawiesza walki (98 B kodu) | 0x7B0CA | — |
@@ -154,8 +154,8 @@ w 0–100. Dodają je dwie funkcje o identycznym fragmencie kodu:
 
 | Funkcja | Kod | Plik (DOS) | Fragment | Wskaźnik jednostki |
 |---|---|---|---|---|
-| `SubUnit_AddTiredness` (jedna jednostka) | 0x2881D | 0x61C1D | 0x61C7A, 46 B | `[ebp-0x0C]` |
-| `Unit_AddTiredness` (cały oddział) | 0x288AF | 0x61CAF | 0x61D5A, 46 B | `[ebp-0x14]` |
+| dla jednej jednostki | 0x2881D | 0x61C1D | 0x61C7A, 46 B | `[ebp-0x0C]` |
+| dla całego oddziału | 0x288AF | 0x61CAF | 0x61D5A, 46 B | `[ebp-0x14]` |
 
 Oryginał dodaje **w bajcie**, a przycina dopiero wynik:
 
@@ -195,18 +195,18 @@ sprawdzone na pliku (tak samo jak cała „siła darów”).
 ## Poprawka „Gniew Boży nie zawiesza walki”
 
 Strona walki taktycznej, która przez dwie tury z rzędu nic nie zrobi (nie ruszy się, nie zaatakuje
-i nie wystrzeli), dostaje **Gniew Boży**: kod `GodAnger` (**plik 0x7AD50**, kod 0x41950) pokazuje
+i nie wystrzeli), dostaje **Gniew Boży**: jego funkcja (**plik 0x7AD50**, kod 0x41950) pokazuje
 komunikat i błyskawicę, a potem każdemu z 22 slotów oddziałów walki należących do karanej strony
-odejmuje `Random(20,30)` żołnierzy i oddział, któremu zostanie mniej niż jeden, oddaje funkcji
-animacji śmierci `DeathAnim` (**plik 0x83EF3**, kod 0x4AAF3).
+odejmuje losowo od 20 do 30 żołnierzy i oddział, któremu zostanie mniej niż jeden, oddaje funkcji
+animacji śmierci (**plik 0x83EF3**, kod 0x4AAF3).
 
 Ta funkcja dla jednostki **naziemnej** ustawia przezroczystość na 255 i kręci się w pętli
 (od 0x83F6D), dopóki nie spadnie ona do zera:
 
 ```
 while (przezroczystość != 0) {
-    Battle_Idle();                 // 0x80CC5
-    Battle_RedrawUnitArea(idx);    // 0x81149 + kafelki sąsiednie
+    call 0x80CC5      // animacje bezczynności, dźwięk
+    call 0x81149      // przerysowanie kafelka jednostki i kafelków sąsiednich
 }
 ```
 
@@ -219,18 +219,18 @@ drugą pętlę, liczoną zegarem, i tego błędu nie mają.
 Trafia w to przede wszystkim walka z komputerem: to komputer stoi czasem bezczynnie całą turę,
 a jego oddziały rzadko są wtedy wszystkie w widoku.
 
-Pozostałe miejsca wołające `DeathAnim` (animacja ataku 0x8314C, a przez nią atak wręcz i strzał)
+Pozostałe miejsca wołające animację śmierci (animacja ataku 0x8314C, a przez nią atak wręcz i strzał)
 robią najpierw to samo:
 
 ```
-if (!Battle_IsInView(x, y)) {      // 0x7ABCA
-    Battle_CenterOnUnit(idx);      // 0x82B1E: widok := jednostka - 3, z przycięciem
-    Battle_DrawField();            // 0x7FD80: przerysowanie całego widoku
+if (jednostka poza widokiem) {     // sprawdza to 0x7ABCA
+    call 0x82B1E                   // widok := jednostka - 3, z przycięciem
+    call 0x7FD80                   // przerysowanie całego widoku
 }
 ```
 
 Gniew Boży jest jedynym miejscem, które tego nie robi, i poprawka dokłada mu dokładnie te trzy
-wiersze. Mieszczą się w pliku bez przenoszenia czegokolwiek, bo zaraz za wołaniem `DeathAnim`
+wiersze. Mieszczą się w pliku bez przenoszenia czegokolwiek, bo zaraz za wołaniem animacji śmierci
 oryginał powtarza dwa zapisy, które ta funkcja i tak już zrobiła na swoim końcu
 (0x8432B–0x84384): `typ := -1` w rekordzie oddziału i zwolnienie kafelka pola bitwy. Te **98
 bajtów pod 0x7B0CA** poprawka zapisuje od nowa.
@@ -254,18 +254,18 @@ na pliku.
 ## Zmiana „po odmowie ślubu poseł z propozycją małżeństwa wraca”
 
 To nie jest poprawka błędu, tylko zmiana zachowania gry (kod nadal jest w zakładce „Poprawki”).
-Królową prowadzi `Queen_NewTurn` (**plik 0xA47A4**, kod 0x6B3A4), wołana na początku każdej tury
+Królową prowadzi osobna funkcja (**plik 0xA47A4**, kod 0x6B3A4), wołana na początku każdej tury
 gracza; w 7. misji kampanii chrześcijańskiej (misja 6 pola `0x222F1`) gra pomija ją w całości.
 Stan królowej leży w rekordzie gracza pod `+0x58B`, w kodzie `[eax+0x22883]`: `0` = jeszcze
-nieżonaty, `-1` = nigdy (odmowa albo ucieczka), `1..9` = nastrój. Przy stanie `0` i
-`Player_GetStrength >= 1000` gra losuje portret, odtwarza `p_posla` i pokazuje okno z propozycją
-(`NewQueenWindow`, **plik 0x9C4BB**). Komputer zawsze się zgadza, więc do zapisu odmowy nie
+nieżonaty, `-1` = nigdy (odmowa albo ucieczka), `1..9` = nastrój. Przy stanie `0` i sile
+królestwa co najmniej 1000 (liczy ją funkcja pod 0x93EB5) gra losuje portret, odtwarza `p_posla`
+i pokazuje okno z propozycją (**plik 0x9C4BB**). Komputer zawsze się zgadza, więc do zapisu odmowy nie
 dochodzi nigdy. Gracz, który odmówi, dostaje `-1` i poseł nie wraca już do końca gry:
 
 ```
 0xA4891  83 7D FC 00                    cmp  dword [ebp-4], 0          ; odpowiedź z okna
 0xA4895  74 51                          je   0xA48E8                   ; „nie”
-0xA4897  ...                            stan := 5, następne zdarzenie za Random(5,8) tur
+0xA4897  ...                            stan := 5, następne zdarzenie za 5–8 tur (losowo)
 0xA48E6  EB 19                          jmp  0xA4901
 0xA48E8  8B 15 EC 45 07 00              mov  edx, [0x745EC]            ; wpis relokacji
 0xA48EE  69 05 F4 45 07 00 8F 05 00 00  imul eax, [0x745F4], 0x58F     ; wpis relokacji
@@ -284,7 +284,7 @@ same i nic nie skacze w jej środek. Wyłączenie zmiany przywraca `FF`, czyli o
 
 Ten sam bajt `C6 80 83 28 02 00 FF` występuje w pliku jeszcze dwa razy i zmiana celowo ich nie
 rusza: **plik 0xA4A57** (królowa z nastrojem 1 odchodzi) oraz **plik 0x71344**
-(`Building_Destroy`: gracz stracił ostatni budynek). Te dwa przypadki nadal kończą sprawę na
+(kod niszczenia budynków, gdy gracz stracił ostatni). Te dwa przypadki nadal kończą sprawę na
 zawsze – zmiana dotyczy wyłącznie odmowy.
 
 Między kolejnymi propozycjami nie ma przerwy (poseł wraca w każdej następnej turze), bo gałąź
@@ -313,14 +313,14 @@ Nazwy plików grafik gra składa z numeru typu. Sześć funkcji robi to tak samo
 nazwę sprite'a. Te 8 bajtów zamieniono na `mov al,[typ]; call 0xA63FA`, a nowa procedura zamienia 6 na 7
 i 7 na 6, mnoży przez 0x58 i wraca.
 
-| Offset w pliku | Funkcja | Plik, który nazywa |
+| Początek funkcji | Zmieniane miejsce | Plik, który nazywa |
 |---|---|---|
-| 0x62E48 | `UnitSprite_MapFileName` | `units_go\<n><gracz>.s32` (postać na mapie i w bitwie) |
-| 0x62EB5 | `UnitGfx_PathInfo` | `units_i\<n><gracz>_i.s32` (ikonka) |
-| 0x62F29 | `UnitGfx_PathInfoG` | `units_i\<n>g_i.s32` (ikonka w miejscach zamku) |
-| 0x62F9E | `UnitGfx_PathInfoC` | `units_i\<n>c_i.s32` (portret w zamku) |
-| 0x63013 | `UnitGfx_PathInfoCPal` | `units_i\<n>c_i.pal` (jego paleta) |
-| 0x6308E | `UnitGfx_PathAttack` | `units_at\<n><gracz>_a.s32` (animacja ataku) |
+| 0x62E10 | 0x62E48 | `units_go\<n><gracz>.s32` (postać na mapie i w bitwie) |
+| 0x62E7D | 0x62EB5 | `units_i\<n><gracz>_i.s32` (ikonka) |
+| 0x62EF7 | 0x62F29 | `units_i\<n>g_i.s32` (ikonka w miejscach zamku) |
+| 0x62F6C | 0x62F9E | `units_i\<n>c_i.s32` (portret w zamku) |
+| 0x62FE1 | 0x63013 | `units_i\<n>c_i.pal` (jego paleta) |
+| 0x63056 | 0x6308E | `units_at\<n><gracz>_a.s32` (animacja ataku) |
 
 ```
 (0x62E48, "31c08a45f86bc058", "8a45f8e8aa350400")
@@ -332,7 +332,7 @@ i 7 na 6, mnoży przez 0x58 i wraca.
 (0xA63FA, "53515256575589e581ecec0300008945fc8b", "0fb6c08d50fa83fa01770383f0016bc058c3")
 ```
 
-Procedura pod **plik 0xA63FA** (18 B) leży w `AI_CreateUnitInstance`, funkcji, której gra nigdy nie woła:
+Procedura pod **plik 0xA63FA** (18 B) leży w funkcji, której gra nigdy nie woła:
 
 ```
 0F B6 C0     movzx eax, al
@@ -352,8 +352,9 @@ Czego zmiana **nie** rusza:
 
 - **Ekrany „Info”** (`biginfo.pol\*.gfx`): mają namalowaną nazwę jednostki, więc po zamianie
   pokazywałyby „CIĘŻKA JAZDA” przy Rycerstwie. Dzięki zamianie rysunek na nich zgadza się z ikonką.
-- **Głosy i dźwięk uderzenia**: zostają przy nazwie jednostki. Z tego samego powodu `attack_sound_frame`
-  (rekord +0x4F: 2 i 0) zostaje; dźwięk uderzenia może się rozjechać z nową animacją do ok. 0,2 s.
+- **Głosy i dźwięk uderzenia**: zostają przy nazwie jednostki. Z tego samego powodu zostaje numer
+  klatki ataku, na której słychać uderzenie (rekord +0x4F: 2 i 0); dźwięk może się rozjechać z nową
+  animacją do ok. 0,2 s.
 - Nazwy, statystyki, ceny, produkcja i świątynie. Zapisy gier przechowują numer typu, więc stare
   zapisy od razu pokazują nowy wygląd.
 
@@ -371,7 +372,7 @@ Zmęczenie leży w rekordzie jednostki pod `+0x0A` (patrz poprawka „zmęczenie
 
 ### Męczenie się jednostek (`TirednessGain`)
 
-Cztery miejsca, w których gra dodaje +10 przez `Unit_AddTiredness` (**plik 0x61CAF**): rozkaz
+Cztery miejsca, w których gra dodaje całemu oddziałowi +10 (funkcja **plik 0x61CAF**): rozkaz
 `mov edx, 10` (`BA 0A 00 00 00`) tuż przed wywołaniem. Program zapisuje w jego operandzie (bajt +1
 instrukcji) liczbę 0–10.
 
@@ -401,15 +402,16 @@ piechota, Pikinier, Halabardnik, Łucznik, Kusznik, Muszkieter, Leśnik, Góral,
 Szkielet, Mag, Duch. Poza regułą: jazda (5–8), machiny (12–14), Czerw, Słoń, Skorpion i latające.
 Maska bitów typów: `0x03B38E1F`.
 
-**Odpoczynek na mapie.** `Unit_NewTurn` (**plik 0x607F3**) woła `Unit_AddTiredness(jednostka, −20,
-SubUnit_PredRested)`. `SubUnit_PredRested` (**plik 0x60764**, 70 B) mówi, czy jednostka odpoczęła;
-używa jej tylko to wywołanie. Nowy kod dla jednostki pieszej sam odejmuje wybraną liczbę (obcina do 0)
-i odpowiada „nie”, więc gra pomija własne −20; dla pozostałych odpowiada jak dawniej.
+**Odpoczynek na mapie.** Kod początku tury oddziałów (**plik 0x607F3**) woła funkcję dodającą zmęczenie
+(**plik 0x61CAF**) z liczbą −20, ale tylko dla jednostek, które odpoczęły. Sprawdza to kod pod
+**plikiem 0x60764** (70 B), używany tylko w tym wywołaniu. Nowy kod dla jednostki pieszej sam odejmuje
+wybraną liczbę (obcina do 0) i odpowiada „nie”, więc gra pomija własne −20; dla pozostałych odpowiada
+jak dawniej.
 
-**Odpoczynek w budynkach.** `Building_RestTroops` (**plik 0x6FAFE**) woła `SubUnit_AddTiredness(…, −50, …)`
-pod **plikiem 0x6FB61**. Wywołanie `e8b720ffff` zmieniono na `e81e0cffff`, czyli na krótką procedurę
-pod 0x60784 (w tych samych 70 bajtach), która dla jednostek pieszych podmienia −50 i skacze do
-oryginalnej funkcji (**plik 0x61C1D**).
+**Odpoczynek w budynkach.** Kod odpoczynku załogi (**plik 0x6FAFE**) woła pod **plikiem 0x6FB61**
+funkcję dodającą zmęczenie jednej jednostce (**plik 0x61C1D**) z liczbą −50. Wywołanie `e8b720ffff`
+zmieniono na `e81e0cffff`, czyli na krótką procedurę pod 0x60784 (w tych samych 70 bajtach), która
+dla jednostek pieszych podmienia −50 i skacze do oryginalnej funkcji.
 
 Kod pod 0x60764 (`NN` = 2 × kroki, `ZZ` = −5 × kroki jako bajt ze znakiem; 1,0 = 20 i −50):
 
@@ -436,7 +438,7 @@ szablon:  f6400d02 7511 e824000000 730d 80680aNN 7904 c6400a00 31c0 c3 b80100000
 060789  jae  0x6078E
 06078B  push ZZ                     ; piesza: ZZ zamiast −50
 06078D  pop  edx
-06078E  jmp  0x61C1D                ; SubUnit_AddTiredness
+06078E  jmp  0x61C1D                ; oryginalna funkcja dodająca zmęczenie
 060793  push ecx
 060794  push edx
 060795  movzx ecx, word [eax]       ; typ jednostki
@@ -533,7 +535,7 @@ a w samej puli loader nie wpisuje żadnego adresu) i przy pierwszej niezgodnośc
 zamiast psuć plik. **Pula nie jest przenoszona ani powiększana**. Wyjście poza nią wymagałoby 32-bitowych
 celów w relokacjach, czyli przesunięcia całej tablicy relokacji.
 
-**Jak gra rysuje ten tekst.** `TempleWindow` (0x5B9DC) rysuje pergamin z `temple.s32` (klatka 0x16,
+**Jak gra rysuje ten tekst.** Kod okienka daru (0x94DDC) rysuje pergamin z `temple.s32` (klatka 0x16,
 329×178 px, od y = 150, i klatka 0x17 obok niej, 311×168 px, od y = 156, co daje razem x 0–639,
 y 150–327), obrazek daru (wszystkie klatki 58×39 px) w (294, 285), czyli x 294–351, y 285–323,
 i tekst czcionką 0x11 między x = 0x46 i x = 0x239, od y = 0xD2, z wyrównaniem 6: zawijanie po słowach, każdy wiersz wyśrodkowany (kod rysujący tekst, 0x59CC7). Program liczy to dokładnie tak samo, bo ma w sobie szerokości klatek tej czcionki, i pokazuje gotowy podgląd wierszy. Stąd ostrzeżenia:
@@ -565,7 +567,7 @@ nie jest używana.
 
 ```
 S = suma wag
-r = Random(0, S-1)
+r = losowa liczba od 0 do S-1
 acc = 0; i = 0
 pętla: acc += waga[i]; jeśli acc >= r → wybrany jest wpis i; i++
 ```
@@ -617,7 +619,7 @@ które korzystają z tych samych numerów darów.
 
 | Dar | Efekt | Liczba w kodzie (offset w pliku) | Oryginalnie | Zakres w programie |
 |---|---|---|---|---|
-| 0 | nowy oddział (losowe jednostki z list powyżej) | `Random(min,max)`: 0x94B24 / 0x94B1F | 1–5 | 1–10 |
+| 0 | nowy oddział (losowe jednostki z list powyżej) | najmniej 0x94B24, najwięcej 0x94B1F | 1–5 | 1–10 |
 | 1 | grom (armia ginie) | — | — | — |
 | 2 | usunięcie zmęczenia | zmęczenie 0x95162 | −100 | −100…100 |
 | 3 | wzrost morale (dar fabularny, tylko skarby) | morale 0x951A9 | +20 | −20…20 |

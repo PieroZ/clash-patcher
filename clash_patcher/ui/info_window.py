@@ -14,7 +14,7 @@ from clash_patcher import manual
 
 
 class InfoDialog(QDialog):
-    """Okno "szczegoly techniczne": offsety, instrukcje i nazwy funkcji gry."""
+    """Okno "szczegoly techniczne": offsety i instrukcje."""
 
     def __init__(self, parent, title, html):
         super().__init__(parent)
