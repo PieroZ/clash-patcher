@@ -1,5 +1,5 @@
 """Szczegoly techniczne znalezisk: HTML do okienka pod ikona "i"."""
-from clash_patcher.exe.gamedata import GIFT_EFFECTS
+from clash_patcher.exe.gamedata import GIFT_EFFECTS, UNIT_NAMES
 from clash_patcher.exe.gifts import GiftAmounts
 from clash_patcher.manual.text import (
     SRC_MISSIONS, TEMPLE_MISSION_ROWS, TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD)
@@ -210,6 +210,95 @@ def details_walls(ft):
         "<p><b>Bez zmiany tekstów</b></p>"
         "<p>Menu „Rozbuduj mury”, inaczej niż menu budowy, nie pokazuje ceny, więc nigdzie "
         "w grze nie zostaje stara liczba i nie trzeba poprawiać żadnego tekstu.</p>"
+    )
+
+
+def details_tiredness_gain(ft):
+    rows = "".join(
+        f"<tr><td>{label}</td><td><code>0x{ins.value_offset:X}</code></td></tr>"
+        for ins, label in ft.sites)
+    return (
+        "<p><b>Co jest zmieniane</b></p>"
+        "<p>Gra dodaje zmęczenie funkcją <code>Unit_AddTiredness</code> (plik <code>0x61CAF</code>). "
+        "W czterech miejscach przed jej wywołaniem stoi <code>mov edx, 10</code> "
+        "(<code>BA 0A 00 00 00</code>); program zmienia tylko ten operand, we wszystkich miejscach "
+        "na tę samą liczbę 0–10:</p>"
+        + _TBL +
+        "<tr><th align='left'>Miejsce</th><th align='left'>Offset operandu</th></tr>"
+        + rows +
+        "</table>"
+        "<p><b>Dlaczego krok 0,1</b></p>"
+        "<p>Gra liczy zmęczenie na liczbach całkowitych. Oryginalne +10 dzieli się przez 10, więc "
+        "każdy krok mnożnika co 0,1 daje dokładną liczbę (0,3 → +3), bez zaokrąglania.</p>"
+        "<p><b>Jak w oryginale</b></p>"
+        "<p>Za turę skończoną z mniej niż 4 punktami akcji męczą się tylko jednostki gracza "
+        "(komputera nie). Armia z dowódcą nigdy się nie męczy. Obie rzeczy działają tak samo jak "
+        "w oryginale, program ich nie rusza. Zmęczenie +50 z daru KSIĘGA PLAG nie jest tu "
+        "uwzględnione.</p>"
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+def details_foot_recovery(ft):
+    names = ", ".join(UNIT_NAMES[t] for t in ft.unit_types)
+    return (
+        "<p><b>Które jednostki są piesze</b></p>"
+        "<p>Gra nie ma takiej klasy. Program uznaje za piesze typy, których dźwięk ruchu w tabeli "
+        "typów gry to kroki (<code>krok</code>, <code>krokh</code>, <code>krokb</code>): "
+        f"{names}. Jazda, machiny, Czerw, Słoń, Skorpion i latające nie należą do nich.</p>"
+        "<p><b>Gdzie to jest w pliku</b></p>"
+        + _TBL +
+        "<tr><th align='left'>Co</th><th align='left'>Offset</th></tr>"
+        "<tr><td>kod odpoczynku (70 bajtów, <code>SubUnit_PredRested</code>)</td>"
+        f"<td><code>0x{ft.code_offset:X}</code></td></tr>"
+        "<tr><td>wywołanie w <code>Building_RestTroops</code> (przekierowane)</td>"
+        f"<td><code>0x{ft.call_offset:X}</code></td></tr>"
+        "</table>"
+        "<p><b>Jak to działa</b></p>"
+        "<p>Na mapie <code>Unit_NewTurn</code> woła <code>Unit_AddTiredness(jednostka, -20, "
+        "SubUnit_PredRested)</code>. <code>SubUnit_PredRested</code> mówi, czy jednostka "
+        "odpoczywała, i tylko to wywołanie jej używa. Nowy kod dla jednostki pieszej sam odejmuje "
+        "wybraną liczbę i odpowiada „nie”, więc gra pomija własne −20; dla pozostałych "
+        "odpowiada jak dawniej.</p>"
+        "<p>W zamku i twierdzy <code>Building_RestTroops</code> woła funkcję z liczbą −50. To "
+        "wywołanie jest przekierowane do krótkiej procedury w tych samych 70 bajtach, która "
+        "dla jednostek pieszych podmienia −50 i skacze do oryginalnej funkcji.</p>"
+        "<p><b>Szablon kodu</b> (<code>NN</code> = 2 × krok, <code>ZZ</code> = −5 × krok jako "
+        "bajt ze znakiem):</p>"
+        "<pre>"
+        "060764  test byte [eax+0x0D], 2     ; ruszała się w ostatniej turze?\n"
+        "060768  jne  0x6077B                ; tak: bez odpoczynku\n"
+        "06076A  call 0x60793                ; jednostka piesza? (CF = 1: tak)\n"
+        "06076F  jae  0x6077E                ; nie: gra odejmuje 20 jak w oryginale\n"
+        "060771  sub  byte [eax+0x0A], NN    ; piesza: własna liczba\n"
+        "060775  jns  0x6077B\n"
+        "060777  mov  byte [eax+0x0A], 0     ; poniżej zera -&gt; 0\n"
+        "06077B  xor  eax, eax\n"
+        "06077D  ret\n"
+        "06077E  mov  eax, 1\n"
+        "060783  ret\n"
+        "060784  call 0x60793                ; wejście dla zamków i twierdz\n"
+        "060789  jae  0x6078E\n"
+        "06078B  push ZZ                     ; piesza: ZZ zamiast −50\n"
+        "06078D  pop  edx\n"
+        "06078E  jmp  0x61C1D                ; SubUnit_AddTiredness\n"
+        "060793  push ecx\n"
+        "060794  push edx\n"
+        "060795  movzx ecx, word [eax]       ; typ jednostki\n"
+        "060798  cmp  ecx, 0x1F              ; złoto, chłopi, dowódcy: nie piesze\n"
+        "06079B  jae  0x607A5\n"
+        "06079D  mov  edx, 0x03B38E1F        ; bit n = typ n chodzi pieszo\n"
+        "0607A2  bt   edx, ecx\n"
+        "0607A5  pop  edx\n"
+        "0607A6  pop  ecx\n"
+        "0607A7  ret"
+        "</pre>"
+        "<p>Przy mnożniku 1,0 program wpisuje z powrotem oryginalne bajty. Dary, które zdejmują "
+        "zmęczenie, są pojedynczymi zdarzeniami i zostają bez zmian.</p>"
+        "<p><b>Uwaga przy 0,0</b></p>"
+        "<p>Jednostka piesza ze zmęczeniem 100 nie ma punktów akcji, a w armii gracza bez "
+        "dowódcy co turę traci też morale. Pomóc jej może tylko dar świątyni.</p>"
+        "<p>Źródło poprawki: <code>tools/build_footrest_patch.py</code>. Tylko wersja DOS.</p>"
     )
 
 

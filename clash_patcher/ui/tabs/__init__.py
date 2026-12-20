@@ -9,6 +9,7 @@ from clash_patcher.ui.tabs.combat import CombatTab
 from clash_patcher.ui.tabs.fixes import FixesTab
 from clash_patcher.ui.tabs.production import ProductionTab
 from clash_patcher.ui.tabs.random_units import RandomUnitsTab
+from clash_patcher.ui.tabs.tiredness import TirednessTab
 from clash_patcher.ui.tabs.values import ValuesTab
 from clash_patcher.ui.tabs.walls import WallsTab
 
@@ -18,9 +19,10 @@ TABS = [
     WallsTab,
     ValuesTab,
     CombatTab,
+    TirednessTab,
     FixesTab,
     CheatsTab,
 ]
 
 __all__ = ["TABS", "Tab", "CheatsTab", "CombatTab", "FixesTab", "ProductionTab",
-           "RandomUnitsTab", "ValuesTab", "WallsTab"]
+           "RandomUnitsTab", "TirednessTab", "ValuesTab", "WallsTab"]

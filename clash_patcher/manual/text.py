@@ -255,6 +255,84 @@ HOW_QUEEN_MARRIAGE_RETRY = (
 )
 
 
+TITLE_CAVALRY_SWAP = "Rycerstwo i Ciężka jazda: zamienione ikonki i postacie"
+
+DESC_CAVALRY_SWAP = (
+    'Zamienia miejscami wygląd dwóch jednostek: Rycerstwo dostaje ikonkę i postać Ciężkiej jazdy, '
+    'a Ciężka jazda ikonkę i postać Rycerstwa. W oryginale są pomylone: na ekranie „Info” w zamku '
+    'Rycerstwo ma skrzydła u ramion, a Ciężka jazda rogaty hełm i lancę, a na ikonkach, na mapie '
+    'i w bitwie jest odwrotnie. Zamiana obejmuje ikonki (także w zamku i przy wyborze produkcji), '
+    'postacie na mapie i w bitwie oraz animację ataku. Nazwy, statystyki, ceny, głosy i ekrany '
+    '„Info” zostają bez zmian. Zapisane gry działają dalej i od razu pokazują nowy wygląd. '
+    'Tylko wersja DOS.'
+)
+
+HOW_CAVALRY_SWAP = (
+    '<p>Nazwy plików graficznych gra składa z nazwy sprite\'a zapisanej w rekordzie typu '
+    'jednostki (typ 6 Ciężka jazda: <code>cavh</code>, typ 7 Rycerstwo: <code>ryc</code>). '
+    'Sześć funkcji buduje te nazwy z numeru typu:</p>'
+    '<table border="1" cellpadding="4" cellspacing="0" width="100%">'
+    '<tr><th align="left">Offset</th><th align="left">Funkcja</th>'
+    '<th align="left">Plik, który nazywa</th></tr>'
+    '<tr><td><code>0x62E48</code></td><td><code>UnitSprite_MapFileName</code></td>'
+    '<td><code>units_go\\&lt;n&gt;&lt;gracz&gt;.s32</code> (postać na mapie i w bitwie)</td></tr>'
+    '<tr><td><code>0x62EB5</code></td><td><code>UnitGfx_PathInfo</code></td>'
+    '<td><code>units_i\\&lt;n&gt;&lt;gracz&gt;_i.s32</code> (ikonka)</td></tr>'
+    '<tr><td><code>0x62F29</code></td><td><code>UnitGfx_PathInfoG</code></td>'
+    '<td><code>units_i\\&lt;n&gt;g_i.s32</code> (ikonka w miejscach zamku)</td></tr>'
+    '<tr><td><code>0x62F9E</code></td><td><code>UnitGfx_PathInfoC</code></td>'
+    '<td><code>units_i\\&lt;n&gt;c_i.s32</code> (portret w zamku)</td></tr>'
+    '<tr><td><code>0x63013</code></td><td><code>UnitGfx_PathInfoCPal</code></td>'
+    '<td><code>units_i\\&lt;n&gt;c_i.pal</code> (jego paleta)</td></tr>'
+    '<tr><td><code>0x6308E</code></td><td><code>UnitGfx_PathAttack</code></td>'
+    '<td><code>units_at\\&lt;n&gt;&lt;gracz&gt;_a.s32</code> (animacja ataku)</td></tr>'
+    '</table>'
+    '<p>W każdej z nich osiem bajtów, które liczą przesunięcie rekordu typu, zastępuje wywołanie '
+    'krótkiej procedury; adres w <code>E8</code> jest w każdym miejscu inny, bo to skok względny '
+    '(w <code>UnitGfx_PathInfoG</code>, <code>…C</code> i <code>…CPal</code> numer typu leży '
+    'pod <code>[ebp-4]</code> zamiast <code>[ebp-8]</code>):</p>'
+    '<pre>'
+    'oryginał:  31 C0  8A 45 F8  6B C0 58      xor eax, eax / mov al, [ebp-8] / imul eax, eax, 0x58\n'
+    'po zmianie: 8A 45 F8  E8 .. .. .. ..       mov al, [ebp-8] / call 0xA63FA'
+    '</pre>'
+    '<p>Procedura leży pod <b>plikiem 0xA63FA</b>, na początku funkcji <code>AI_CreateUnitInstance</code>, '
+    'której gra nigdy nie woła (18 bajtów nadpisuje jej początek). Zamienia 6 na 7 i 7 na 6, '
+    'mnoży przez <code>0x58</code> (rozmiar rekordu) i wraca:</p>'
+    '<pre>'
+    '0F B6 C0     movzx eax, al\n'
+    '8D 50 FA     lea   edx, [eax-6]\n'
+    '83 FA 01     cmp   edx, 1\n'
+    '77 03        ja    +3              ; inne typy bez zmian\n'
+    '83 F0 01     xor   eax, 1          ; 6 &lt;-&gt; 7\n'
+    '6B C0 58     imul  eax, eax, 0x58\n'
+    'C3           ret'
+    '</pre>'
+    '<p>Nazwy, statystyki, ceny, głosy i ekrany „Info” czytają rekord typu w innych miejscach, '
+    'więc zostają bez zmian. W zmienianych bajtach nie ma ani jednego wpisu relokacji, a nic '
+    'innego w kodzie nie skacze w ich środek.</p>'
+    '<p>Źródło poprawki: <code>tools/build_cavalry_patch.py</code>. Wersji Windows poprawka nie '
+    'obejmuje: adresów tych funkcji w <code>clash95.exe</code> nie sprawdzono na pliku.</p>'
+)
+
+TITLE_TIREDNESS_GAIN = "Męczenie się jednostek"
+
+NOTE_TIREDNESS_GAIN = (
+    'Mnożnik zmęczenia, które jednostka dostaje za walkę i za turę skończoną z mniej niż 4 '
+    'punktami akcji. 1,0 to oryginał (+10), 0,5 to połowa (+5), a 0,0 wyłącza męczenie. Dotyczy '
+    'wszystkich rodzajów jednostek. Zmęczenie z daru świątyni (KSIĘGA PLAG) ma osobne pole na '
+    'zakładce „Świątynia i port” i ten mnożnik go nie zmienia.'
+)
+
+TITLE_FOOT_RECOVERY = "Regeneracja zmęczenia jednostek pieszych"
+
+NOTE_FOOT_RECOVERY = (
+    'Mnożnik odpoczynku jednostek pieszych, czyli zmęczenia, które schodzi im na początku tury. '
+    '1,0 to oryginał: −20, jeśli jednostka w poprzedniej turze nie ruszyła się i nie walczyła, '
+    'a −50 w zamku lub twierdzy. 0,0 oznacza, że jednostki piesze same nie odpoczywają wcale. '
+    'Pozostałe jednostki odpoczywają jak w oryginale. Dotyczy gracza i komputera.'
+)
+
+
 DESC_GIFTS = (
     'Co i z jakim prawdopodobieństwem można dostać w świątyni (religia chrześcijańska) i w miejsc'
     'u kultu (religia pogańska). Gra ma cztery osobne tabele: dla każdej religii inną dla gracz'

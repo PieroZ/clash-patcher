@@ -6,6 +6,7 @@ Moduly:
     giftwindow.py okienko daru: szerokosci znakow, zawijanie wierszy, ostrzezenia
     fields.py     proste rodzaje znalezisk (instrukcja, lista ID, tabela, koszt)
     gifts.py      tabele darow swiatyn, ich teksty i sila
+    tiredness.py  zmeczenie: mnoznik meczenia i odpoczynku jednostek pieszych
     walls.py      tabela kosztu i czasu rozbudowy murow
     cheats.py     kody (cheaty) wbudowane w gre
     codepatch.py  poprawki bledow gry: podmiana fragmentu kodu
@@ -32,14 +33,15 @@ from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftText
 from clash_patcher.exe.lefixups import LeFixups
 from clash_patcher.exe.mazovia import mazovia_decode, mazovia_encode, mazovia_text
 from clash_patcher.exe.profiles import PROFILES
+from clash_patcher.exe.tiredness import FootRecovery, TirednessGain
 from clash_patcher.exe.walls import WallTable
 
 __all__ = [
     "ARTEFACT_NAMES", "CHEAT_CHARS", "CHEAT_INFO", "CheatTable", "CodePatch", "CostWithMinimum",
-    "EntrenchBonus", "ExeFile", "GIFT_COUNT", "GIFT_EFFECTS", "GIFT_LINES_CLEAN",
+    "EntrenchBonus", "ExeFile", "FootRecovery", "GIFT_COUNT", "GIFT_EFFECTS", "GIFT_LINES_CLEAN",
     "GIFT_LINES_MAX", "GIFT_REROLL_OK", "GIFT_TEXT_WIDTH", "GiftAmount", "GiftAmounts",
     "GiftTable", "GiftTexts", "Instr", "Instr32", "LeFixups", "LinkedValue", "PROFILES",
-    "TechTable", "UNIT_COUNT", "UNIT_NAMES", "UnitByteSet", "UnitDwordList", "WallTable",
+    "TechTable", "TirednessGain", "UNIT_COUNT", "UNIT_NAMES", "UnitByteSet", "UnitDwordList", "WallTable",
     "artefact_label", "cheat_entries", "gift_label", "gift_text_problems", "gift_text_width",
     "gift_wrap", "mazovia_decode", "mazovia_encode", "mazovia_text", "unit_label",
 ]

@@ -8,13 +8,16 @@ from clash_patcher.exe.codepatch import CodePatch, EntrenchBonus
 from clash_patcher.exe.fields import (
     CostWithMinimum, Instr, Instr32, TechTable, UnitByteSet, UnitDwordList)
 from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftTexts
+from clash_patcher.exe.tiredness import FootRecovery, TirednessGain
 from clash_patcher.exe.walls import WallTable
 from clash_patcher.manual import (
-    DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_QUEEN_MARRIAGE_RETRY, DESC_TIREDNESS_ADD,
-    HOW_GOD_ANGER_DEATH, HOW_QUEEN_MARRIAGE_RETRY, HOW_TIREDNESS_ADD, NOTE_SPLIT_ICON,
-    NOTE_TEMPLE_MISSION, TITLE_GOD_ANGER_DEATH, TITLE_QUEEN_MARRIAGE_RETRY, TITLE_TEMPLE_MISSION,
-    TITLE_TIREDNESS_ADD, details_codepatch, details_cost_min, details_gift_amounts,
-    details_temple, details_temple_mission, details_walls)
+    DESC_CAVALRY_SWAP, DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_QUEEN_MARRIAGE_RETRY,
+    DESC_TIREDNESS_ADD, HOW_CAVALRY_SWAP, HOW_GOD_ANGER_DEATH, HOW_QUEEN_MARRIAGE_RETRY,
+    HOW_TIREDNESS_ADD, NOTE_FOOT_RECOVERY, NOTE_SPLIT_ICON, NOTE_TEMPLE_MISSION,
+    NOTE_TIREDNESS_GAIN, TITLE_CAVALRY_SWAP, TITLE_FOOT_RECOVERY, TITLE_GOD_ANGER_DEATH,
+    TITLE_QUEEN_MARRIAGE_RETRY, TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD, TITLE_TIREDNESS_GAIN,
+    details_codepatch, details_cost_min, details_foot_recovery, details_gift_amounts,
+    details_temple, details_temple_mission, details_tiredness_gain, details_walls)
 
 
 # Bajty poprawki dla obu miejsc kodu dodajacych zmeczenie. Zmieniany fragment ma 46 bajtow
@@ -172,6 +175,42 @@ def _dos_gift_amounts():
        details=details_gift_amounts)
 
 
+# Zamiana Ciezkiej jazdy (typ 6) i Rycerstwa (typ 7): funkcja pod 0xA63FA zamienia 6 <-> 7 i liczy
+# offset rekordu (x 0x58); szesc miejsc wola ja zamiast wlasnego "typ * 0x58" (offset, oryginal, nowe).
+_CAVALRY_SWAP_SITES = [
+    (0xA63FA, "53515256575589e581ecec0300008945fc8b", "0fb6c08d50fa83fa01770383f0016bc058c3"),
+    (0x62E48, "31c08a45f86bc058", "8a45f8e8aa350400"),
+    (0x62EB5, "31c08a45f86bc058", "8a45f8e83d350400"),
+    (0x62F29, "31c08a45fc6bc058", "8a45fce8c9340400"),
+    (0x62F9E, "31c08a45fc6bc058", "8a45fce854340400"),
+    (0x63013, "31c08a45fc6bc058", "8a45fce8df330400"),
+    (0x6308E, "31c08a45f86bc058", "8a45f8e864330400"),
+]
+
+# Miejsca z "mov edx, 10" dodajacym zmeczenie (offset instrukcji, opis); zmienia sie operand.
+_TIREDNESS_GAIN_SITES = [
+    (0x608C6, "tura skończona z mniej niż 4 PA (tylko gracz)"),
+    (0x6B40B, "walka oddziałów: atakujący"),
+    (0x6B421, "walka oddziałów: broniący się"),
+    (0x6BE22, "atak na zamek lub twierdzę: atakujący"),
+]
+
+# Typy jednostek pieszych (bit n w masce 0x03B38E1F w kodzie nowej procedury).
+_FOOT_TYPES = (0, 1, 2, 3, 4, 9, 10, 11, 15, 16, 17, 20, 21, 23, 24, 25)
+
+# Odpoczynek jednostek pieszych: oryginalne 70 bajtow pod 0x60764 (NN = 2 x kroki, ZZ = -5 x kroki).
+_FOOT_RECOVERY_CODE = (
+    0x60764,
+    "6828000000e880c30c0053515256575589e581ec0c0000008945fc8b45fcf6400d027509c745f801000000"
+    "eb07c745f8000000008b45f88945f48b45f489ec5d5f5e5a595bc3",
+    "f6400d02 7511 e824000000 730d 80680aNN 7904 c6400a00 31c0 c3 b801000000 c3 e80a000000"
+    " 7303 6aZZ 5a e98a140000 51 52 0fb708 83f91f 7308 ba1f8eb303 0fa3ca 5a 59 c3 9090",
+)
+
+# Wolanie przekierowane do wejscia dla zamkow i twierdz w nowej procedurze (0x60784).
+_FOOT_RECOVERY_CALL = (0x6FB61, "e8b720ffff", "e81e0cffff")
+
+
 DOS_PL = {
     "name": "Clash: wersja DOS (CLASH.EXE, polska)",
     "size": 1481338,
@@ -209,6 +248,10 @@ DOS_PL = {
             (0x5FE74, "6955F440010000 89D0 C1FA1F C1E208 1BC2 C1F808 8945F4", "8345F4NN EB11"),
             (0x5FF29, "6955F440010000 89D0 C1FA1F C1E208 1BC2 C1F808 8945F4", "8345F4NN EB11"),
         ]),
+        TirednessGain("tiredness_gain", TITLE_TIREDNESS_GAIN, _TIREDNESS_GAIN_SITES,
+                      note=NOTE_TIREDNESS_GAIN, details=details_tiredness_gain),
+        FootRecovery("foot_recovery", TITLE_FOOT_RECOVERY, _FOOT_RECOVERY_CODE, _FOOT_RECOVERY_CALL,
+                     _FOOT_TYPES, note=NOTE_FOOT_RECOVERY, details=details_foot_recovery),
         CodePatch("no_ground_on_fly", "Naziemne nie dołączają do latających nad niedostępnym terenem", [
             (0x2D54, "1A240F00", "00260F00"),                       # rozmiar obiektu kodu w LE
             (0x74847, "8B45E4E8A5A4FEFF", "E854700C00909090"),      # dolaczanie do oddzialu
@@ -245,6 +288,9 @@ DOS_PL = {
                   [(0xA48FA, "c68083280200ff", "c6808328020000")],
                   description=DESC_QUEEN_MARRIAGE_RETRY,
                   details=details_codepatch(HOW_QUEEN_MARRIAGE_RETRY)),
+        # Rycerstwo <-> Ciezka jazda: jedna funkcja pod 0xA63FA i szesc wolan; bajty: _CAVALRY_SWAP_SITES wyzej
+        CodePatch("cavalry_look_swap", TITLE_CAVALRY_SWAP, _CAVALRY_SWAP_SITES,
+                  description=DESC_CAVALRY_SWAP, details=details_codepatch(HOW_CAVALRY_SWAP)),
         CheatTable("cheats", "Kody", cheat_entries([
             (0x14CCE3, 6), (0x14CCEA, 10), (0x14CCF5, 10), (0x14CD00, 7), (0x14CD08, 10),
             (0x14CD13, 12), (0x14CD20, 15), (0x14CD30, 7), (0x14CD38, 8), (0x14CD41, 4), (0x14CD46, 4)])),

@@ -33,13 +33,19 @@ Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
 - **Mury**: koszt (0–255 sztuk złota) i czas (1–255 tur) rozbudowy muru do 2. i 3. poziomu.
 - **Punkty akcji**: koszt i wymagane minimum PA przy dzieleniu i łączeniu oddziałów.
 - **Walka**: premia za okopanie (oryginalne ×1,25 albo stałe +N).
+- **Zmęczenie**: dwa mnożniki 0,0–1,0 (krok 0,1), oba domyślnie 1,0 = oryginał. *Męczenie się*:
+  ile zmęczenia jednostka dostaje za walkę i za turę skończoną z mniej niż 4 punktami akcji
+  (1,0 = +10, 0,5 = +5, 0,0 = wcale). *Regeneracja zmęczenia jednostek pieszych*: ile zmęczenia
+  schodzi im na początku tury (1,0 = −20 na mapie i −50 w zamku, 0,0 = same nie odpoczywają).
+  Tylko wersja DOS.
 - **Poprawki**: poprawki błędów gry i drobne zmiany zachowania: blokada exploita z dołączaniem jednostek
   naziemnych do latających stojących nad wodą / kraterem; przekręcanie się zmęczenia (dodanie
   więcej niż 27 zmęczenia daje zmęczonym jednostkom zerowe zmęczenie zamiast kary – trafia w to
   oryginalna KSIĘGA PLAG z +50); zawieszanie się gry, gdy Gniew Boży dobije w walce taktycznej
-  oddział stojący poza widokiem (najczęściej w walce z komputerem); a także zmiana
-  nieobowiązkowa: po odmowie ślubu z królową poseł z propozycją wraca w następnych turach,
-  zamiast znikać do końca gry.
+  oddział stojący poza widokiem (najczęściej w walce z komputerem); a także zmiany
+  nieobowiązkowe: po odmowie ślubu z królową poseł z propozycją wraca w następnych turach,
+  zamiast znikać do końca gry, oraz zamiana miejscami ikonek i postaci Rycerstwa i Ciężkiej jazdy
+  (w oryginale są pomylone; nazwy, statystyki i ekrany „Info” zostają bez zmian).
 - **Kody**: treść 11 kodów (cheatów) wbudowanych w grę.
 
 Przy tytule każdej ramki (i w prawym górnym rogu niektórych zakładek) jest ikona **ⓘ**.
@@ -112,6 +118,8 @@ Przydatne opcje: `--onedir` (katalog z plikami zamiast jednego `.exe`, za to szy
 | `CLASH_EXE_CONFIG.md` | tabela adresów, opis poprawek, jak dodać nowe znalezisko |
 | `tools/build_nofly_patch.py` | źródło asemblerowe poprawki „naziemne nie dołączają do latających” (`pip install -r requirements-dev.txt`) |
 | `tools/build_godanger_patch.py` | źródło asemblerowe poprawki „Gniew Boży nie zawiesza walki” (jw.; z podaną ścieżką do `CLASH.EXE` sprawdza też bajty i wpisy relokacji w pliku) |
+| `tools/build_cavalry_patch.py` | źródło asemblerowe zamiany Rycerstwa i Ciężkiej jazdy (jw.; z podaną ścieżką do `CLASH.EXE` sprawdza też bajty i wpisy relokacji) |
+| `tools/build_footrest_patch.py` | źródło asemblerowe regeneracji zmęczenia jednostek pieszych (jw.) |
 | `build_exe.py` | budowanie `clash-exe-config.exe` z pakietu `clash_patcher` (PyInstaller) |
 | `.github/workflows/build-exe.yml` | budowanie `.exe` na GitHub Actions przy każdej zmianie |
 

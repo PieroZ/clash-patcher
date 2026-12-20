@@ -36,10 +36,13 @@ Przy otwarciu każde znalezisko jest sprawdzane. Jeśli bajty pod adresem nie wy
 | Punkty akcji | Koszt dzielenia (+ 2 warunki minimum + kolor krzyżyka na ikonce jednostki) | 0x74DAD, 0x74A48, 0x74A9F, 0x751F3 | 0x225F2, 0x2239A, 0x223D2, 0x22AC9 |
 | | Koszt łączenia (+ warunek minimum) | 0x7485E, 0x74851 | 0x22142, 0x22126 |
 | Walka | Okopanie: oryginalnie obrona × 1,25, po zmianie obrona + N (kod `add …, N` + skok) | 0x5FE74, 0x5FF29 | 0x105DC |
+| Zmęczenie | Męczenie się jednostek: 4 × `mov edx, 10` przed `Unit_AddTiredness` (operand 0–10) | 0x608C7, 0x6B40C, 0x6B422, 0x6BE23 | — |
+| | Regeneracja zmęczenia jednostek pieszych (70 B kodu + wywołanie w `Building_RestTroops`) | 0x60764, 0x6FB61 | — |
 | Poprawki | Naziemne nie dołączają do latających nad niedostępnym terenem (nowy kod + 2–3 wstawki) | 0x2D54, 0x74847, 0x74A92, kod 0x13B820 | 0x22076, 0x2211B, 0x223C9, kod 0xE8C20 |
 | | Zmęczenie zatrzymuje się na 100, a nie przekręca na zero (2 × 46 B kodu) | 0x61C7A, 0x61D5A | — |
 | | Gniew Boży nie zawiesza walki (98 B kodu) | 0x7B0CA | — |
 | | Po odmowie ślubu poseł z propozycją małżeństwa wraca (1 bajt z 7-bajtowej instrukcji) | 0xA48FA | — |
+| | Rycerstwo i Ciężka jazda: zamienione ikonki i postacie (6 wstawek + 18 B kodu) | 0x62E48, 0x62EB5, 0x62F29, 0x62F9E, 0x63013, 0x6308E, kod 0xA63FA | — |
 | Kody | 11 kodów (XOR 0x32, stała maks. długość) | od 0x14CCE3 | od 0xFDA3A |
 
 ID jednostek jak na http://clash.y0.pl/adresy-jednostek/ (00 Pospolite ruszenie … 1D Ważka, 1E Smok).
@@ -51,6 +54,7 @@ ID jednostek jak na http://clash.y0.pl/adresy-jednostek/ (00 Pospolite ruszenie 
 | `clash_patcher/exe/` | plik gry: co gdzie w nim leży i jak to odczytać i zapisać. Bez Qt i bez HTML-a |
 | `clash_patcher/exe/fields.py` | proste rodzaje znalezisk: wartość w instrukcji, lista ID, tabela |
 | `clash_patcher/exe/gifts.py`, `walls.py`, `cheats.py`, `codepatch.py` | rodzaje znalezisk, które mają własną logikę |
+| `clash_patcher/exe/tiredness.py` | `TirednessGain` i `FootRecovery`: mnożniki zmęczenia (zakładka „Zmęczenie”) |
 | `clash_patcher/exe/profiles/dos_pl.py`, `win95.py` | **adresy**: jeden słownik na wersję gry |
 | `clash_patcher/exe/exefile.py` | `ExeFile`: wczytany plik + rozpoznany profil |
 | `clash_patcher/manual/text.py` | krótkie opisy: co dane ustawienie zmienia w grze |
@@ -82,6 +86,8 @@ rodzajów:
 - `TechTable`, `CheatTable`: jak w istniejących wpisach,
 - `CodePatch(klucz, tytuł, [(offset, oryginał_hex | None, nowe_hex), ...], description=…)`: poprawka kodu
   włączana jednym przełącznikiem (zakładka „Poprawki”); `None` = w oryginale same zera (wolne miejsce na nowy kod),
+- `TirednessGain(klucz, tytuł, [(offset, opis), ...])`: mnożnik 0,0–1,0 zapisany jako 0–10 w operandach `mov edx, 10` (zakładka „Zmęczenie”),
+- `FootRecovery(klucz, tytuł, kod, wywołanie, typy_jednostek)`: mnożnik 0,0–1,0 regeneracji jednostek pieszych: szablon kodu z `NN` i `ZZ` plus podmienione wywołanie,
 - `EntrenchBonus`: podmiana fragmentu kodu: oryginalne bajty + szablon nowego kodu (`NN` = wartość); program rozpoznaje oba stany i umie wrócić do oryginału.
 
 `Instr(adres, "prefiks")` oznacza instrukcję zaczynającą się pod `adres`, której pierwsze bajty muszą
@@ -293,6 +299,168 @@ cofnie – działa od następnej odmowy, czyli w praktyce od nowej gry.
 
 Wersji Windows zmiana nie obejmuje – adresy tej funkcji w `clash95.exe` nie były sprawdzone
 na pliku.
+
+## Zmiana „Rycerstwo i Ciężka jazda: zamienione ikonki i postacie”
+
+To zmiana wyglądu, nie zasad (kod w zakładce „Poprawki”, przełącznik wyłączony na oryginalnym pliku).
+W oryginale wygląd obu jednostek jest pomylony: na ekranie „Info” (`biginfo.pol\*.gfx`) Rycerstwo
+ma skrzydła u ramion, a Ciężka jazda rogaty hełm i lancę, natomiast ikonki, postacie na mapie i w bitwie
+są odwrotne. Po zmianie typ 6 (Ciężka jazda, sprite `cavh`) używa grafik typu 7 (Rycerstwo, `ryc`)
+i odwrotnie.
+
+Nazwy plików grafik gra składa z numeru typu. Sześć funkcji robi to tak samo:
+`xor eax,eax; mov al,[typ]; imul eax,eax,0x58` (adres rekordu typu, 0x58 B na typ), a z rekordu bierze
+nazwę sprite'a. Te 8 bajtów zamieniono na `mov al,[typ]; call 0xA63FA`, a nowa procedura zamienia 6 na 7
+i 7 na 6, mnoży przez 0x58 i wraca.
+
+| Offset w pliku | Funkcja | Plik, który nazywa |
+|---|---|---|
+| 0x62E48 | `UnitSprite_MapFileName` | `units_go\<n><gracz>.s32` (postać na mapie i w bitwie) |
+| 0x62EB5 | `UnitGfx_PathInfo` | `units_i\<n><gracz>_i.s32` (ikonka) |
+| 0x62F29 | `UnitGfx_PathInfoG` | `units_i\<n>g_i.s32` (ikonka w miejscach zamku) |
+| 0x62F9E | `UnitGfx_PathInfoC` | `units_i\<n>c_i.s32` (portret w zamku) |
+| 0x63013 | `UnitGfx_PathInfoCPal` | `units_i\<n>c_i.pal` (jego paleta) |
+| 0x6308E | `UnitGfx_PathAttack` | `units_at\<n><gracz>_a.s32` (animacja ataku) |
+
+```
+(0x62E48, "31c08a45f86bc058", "8a45f8e8aa350400")
+(0x62EB5, "31c08a45f86bc058", "8a45f8e83d350400")
+(0x62F29, "31c08a45fc6bc058", "8a45fce8c9340400")
+(0x62F9E, "31c08a45fc6bc058", "8a45fce854340400")
+(0x63013, "31c08a45fc6bc058", "8a45fce8df330400")
+(0x6308E, "31c08a45f86bc058", "8a45f8e864330400")
+(0xA63FA, "53515256575589e581ecec0300008945fc8b", "0fb6c08d50fa83fa01770383f0016bc058c3")
+```
+
+Procedura pod **plik 0xA63FA** (18 B) leży w `AI_CreateUnitInstance`, funkcji, której gra nigdy nie woła:
+
+```
+0F B6 C0     movzx eax, al
+8D 50 FA     lea   edx, [eax-6]
+83 FA 01     cmp   edx, 1
+77 03        ja    +3              ; inne typy bez zmian
+83 F0 01     xor   eax, 1          ; 6 <-> 7
+6B C0 58     imul  eax, eax, 0x58
+C3           ret
+```
+
+W żadnym ze zmienionych zakresów nie ma wpisu relokacji i nic innego nie skacze do ich środka
+(sprawdzone dla wszystkich wpisów tabeli relokacji). Dwie funkcje budujące nazwy dla strzałów i pocisków
+zostały bez zmian: żadna z tych jednostek nie strzela i takie pliki nie istnieją.
+
+Czego zmiana **nie** rusza:
+
+- **Ekrany „Info”** (`biginfo.pol\*.gfx`): mają namalowaną nazwę jednostki, więc po zamianie
+  pokazywałyby „CIĘŻKA JAZDA” przy Rycerstwie. Dzięki zamianie rysunek na nich zgadza się z ikonką.
+- **Głosy i dźwięk uderzenia**: zostają przy nazwie jednostki. Z tego samego powodu `attack_sound_frame`
+  (rekord +0x4F: 2 i 0) zostaje; dźwięk uderzenia może się rozjechać z nową animacją do ok. 0,2 s.
+- Nazwy, statystyki, ceny, produkcja i świątynie. Zapisy gier przechowują numer typu, więc stare
+  zapisy od razu pokazują nowy wygląd.
+
+Źródło asemblerowe: `tools/build_cavalry_patch.py` (wymaga `pip install keystone-engine`); z podaną
+ścieżką do `CLASH.EXE` sprawdza też oryginalne bajty i brak wpisów relokacji. Wersji Windows zmiana
+nie obejmuje – adresy tych funkcji w `clash95.exe` nie były sprawdzone na pliku.
+
+## Zmęczenie: mnożniki „męczenie się” i „regeneracja jednostek pieszych” (tylko DOS)
+
+Zakładka „Zmęczenie” ma dwa mnożniki 0,0–1,0, każdy w kroku 0,1 (suwak i pole liczbowe). Gra trzyma
+liczby całkowite, a 10, 20 i 50 dzielą się przez 10, więc każdy krok 0,1 jest dokładny i nic się nie
+zaokrągla. Wartość 1,0 zapisuje oryginalne bajty, więc plik jest identyczny co do bajtu.
+
+Zmęczenie leży w rekordzie jednostki pod `+0x0A` (patrz poprawka „zmęczenie zatrzymuje się na 100”).
+
+### Męczenie się jednostek (`TirednessGain`)
+
+Cztery miejsca, w których gra dodaje +10 przez `Unit_AddTiredness` (**plik 0x61CAF**): rozkaz
+`mov edx, 10` (`BA 0A 00 00 00`) tuż przed wywołaniem. Program zapisuje w jego operandzie (bajt +1
+instrukcji) liczbę 0–10.
+
+| Offset instrukcji | Operand | Kiedy |
+|---|---|---|
+| 0x608C6 | 0x608C7 | tura skończona z mniej niż 4 PA (tylko gracz-człowiek) |
+| 0x6B40B | 0x6B40C | walka oddziałów: atakujący |
+| 0x6B421 | 0x6B422 | walka oddziałów: broniący się |
+| 0x6BE22 | 0x6BE23 | atak na zamek lub twierdzę: atakujący |
+
+Tak jak w oryginale: tylko gracz-człowiek męczy się za turę bez PA, a armia z dowódcą nigdy się nie męczy.
+**Nie** jest skalowane +50 daru KSIĘGA PLAG (dar 14): to dar świątyni z własnym polem w zakładce
+„Świątynia i port”, a skalowanie go tutaj pokazałoby w tym polu złą liczbę. Gdy ktoś inny zmienił
+któryś z operandów na liczbę większą niż 10, `check` zgłasza to i ustawienie jest wyłączone.
+
+### Regeneracja zmęczenia jednostek pieszych (`FootRecovery`)
+
+Obejmuje oba odpoczynki na turę: −20 na mapie (jednostka, która w poprzedniej turze nie ruszyła się
+i nie walczyła) i −50 w zamku lub twierdzy. Dary, które zdejmują zmęczenie, to pojedyncze zdarzenia
+i zostają bez zmian. 1,0 = oryginał, 0,0 = jednostki piesze same nigdy nie odpoczywają (mogą utknąć na
+zmęczeniu 100 bez PA; pomóc może tylko dar świątyni).
+
+**Jednostki piesze.** Gra nie ma takiej klasy; oryginał traktuje wszystkie jednostki bojowe tak samo.
+Przyjęta reguła: typy, których dźwiękiem ruchu w tabeli typów gry są kroki (`krok`, `krokh`, `krokb`),
+czyli ID 0–4, 9, 10, 11, 15, 16, 17, 20, 21, 23, 24, 25: Pospolite ruszenie, Lekka piechota, Ciężka
+piechota, Pikinier, Halabardnik, Łucznik, Kusznik, Muszkieter, Leśnik, Góral, Budowniczy, Cyklop, Troll,
+Szkielet, Mag, Duch. Poza regułą: jazda (5–8), machiny (12–14), Czerw, Słoń, Skorpion i latające.
+Maska bitów typów: `0x03B38E1F`.
+
+**Odpoczynek na mapie.** `Unit_NewTurn` (**plik 0x607F3**) woła `Unit_AddTiredness(jednostka, −20,
+SubUnit_PredRested)`. `SubUnit_PredRested` (**plik 0x60764**, 70 B) mówi, czy jednostka odpoczęła;
+używa jej tylko to wywołanie. Nowy kod dla jednostki pieszej sam odejmuje wybraną liczbę (obcina do 0)
+i odpowiada „nie”, więc gra pomija własne −20; dla pozostałych odpowiada jak dawniej.
+
+**Odpoczynek w budynkach.** `Building_RestTroops` (**plik 0x6FAFE**) woła `SubUnit_AddTiredness(…, −50, …)`
+pod **plikiem 0x6FB61**. Wywołanie `e8b720ffff` zmieniono na `e81e0cffff`, czyli na krótką procedurę
+pod 0x60784 (w tych samych 70 bajtach), która dla jednostek pieszych podmienia −50 i skacze do
+oryginalnej funkcji (**plik 0x61C1D**).
+
+Kod pod 0x60764 (`NN` = 2 × kroki, `ZZ` = −5 × kroki jako bajt ze znakiem; 1,0 = 20 i −50):
+
+```
+oryginał: 6828000000e880c30c0053515256575589e581ec0c0000008945fc8b45fcf6400d027509c745f801000000
+          eb07c745f8000000008b45f88945f48b45f489ec5d5f5e5a595bc3
+szablon:  f6400d02 7511 e824000000 730d 80680aNN 7904 c6400a00 31c0 c3 b801000000 c3 e80a000000
+          7303 6aZZ 5a e98a140000 51 52 0fb708 83f91f 7308 ba1f8eb303 0fa3ca 5a 59 c3 9090
+```
+
+```
+060764  test byte [eax+0x0D], 2     ; ruszała się w ostatniej turze?
+060768  jne  0x6077B                ; tak: bez odpoczynku
+06076A  call 0x60793                ; jednostka piesza? (CF = 1: tak)
+06076F  jae  0x6077E                ; nie: gra odejmuje 20 jak w oryginale
+060771  sub  byte [eax+0x0A], NN    ; piesza: własna liczba
+060775  jns  0x6077B
+060777  mov  byte [eax+0x0A], 0     ; poniżej zera -> 0
+06077B  xor  eax, eax
+06077D  ret
+06077E  mov  eax, 1
+060783  ret
+060784  call 0x60793                ; wejście dla zamków i twierdz
+060789  jae  0x6078E
+06078B  push ZZ                     ; piesza: ZZ zamiast −50
+06078D  pop  edx
+06078E  jmp  0x61C1D                ; SubUnit_AddTiredness
+060793  push ecx
+060794  push edx
+060795  movzx ecx, word [eax]       ; typ jednostki
+060798  cmp  ecx, 0x1F              ; złoto, chłopi, dowódcy: nie piesze
+06079B  jae  0x607A5
+06079D  mov  edx, 0x03B38E1F        ; bit n = typ n chodzi pieszo
+0607A2  bt   edx, ecx
+0607A5  pop  edx
+0607A6  pop  ecx
+0607A7  ret
+```
+
+W zmienionych zakresach nie ma wpisów relokacji, nic innego do nich nie skacze i nie nakładają się na
+żadną inną poprawkę. Źródło asemblerowe: `tools/build_footrest_patch.py` (wymaga `pip install keystone-engine`).
+
+### Co sprawdzono
+
+Własny kod gry (funkcje dodające i zdejmujące zmęczenie oraz budujące nazwy grafik) uruchomiono
+w emulatorze z zapisanego, poprawionego pliku: dla zamiany, każdego kroku męczenia i każdego kroku
+regeneracji (54 kombinacje, z innymi poprawkami włączonymi i wyłączonymi), a potem odczytano
+ustawienia z powrotem i przywrócono plik. Zmian **nie** sprawdzono w uruchomionej grze: warto raz
+obejrzeć obie jednostki na mapie, w bitwie i w zamku.
+
+Wersji Windows zmiany nie obejmują – adresy tych funkcji w `clash95.exe` nie były sprawdzone na pliku.
 
 ## Dary świątyń i miejsc kultu: jak to działa w grze (tylko DOS)
 

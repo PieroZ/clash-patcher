@@ -1,6 +1,8 @@
 """Widgety wspolne dla zakladek."""
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QGridLayout, QGroupBox, QHBoxLayout, QLabel, QSpinBox, QVBoxLayout)
+    QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QSlider, QSpinBox,
+    QVBoxLayout, QWidget)
 
 from clash_patcher import exe as cp
 from clash_patcher.ui.info_window import pin_feature_info
@@ -70,3 +72,44 @@ class DwordListBox(QGroupBox):
             return
         self._update()
         self.on_change()
+
+
+class FactorField(QWidget):
+    """Mnoznik 0.0-1.0 co 0.1: suwak i pole liczbowe, ktore zawsze pokazuja to samo."""
+    changed = Signal()
+    STEPS = 10
+
+    def __init__(self):
+        super().__init__()
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(0, self.STEPS)
+        self.slider.setPageStep(1)
+        self.slider.setTickInterval(1)
+        self.slider.setTickPosition(QSlider.TicksBelow)
+        self.slider.setMinimumWidth(220)
+        self.spin = QDoubleSpinBox()
+        self.spin.setRange(0.0, 1.0)
+        self.spin.setDecimals(1)
+        self.spin.setSingleStep(1 / self.STEPS)
+        self.spin.setPrefix("× ")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.slider)
+        row.addWidget(self.spin)
+        row.addStretch(1)
+        self.setValue(1.0)
+        self.slider.valueChanged.connect(lambda n: self.spin.setValue(n / self.STEPS))
+        self.spin.valueChanged.connect(self._spin_changed)
+
+    def _spin_changed(self, value):
+        self.slider.blockSignals(True)
+        self.slider.setValue(round(value * self.STEPS))
+        self.slider.blockSignals(False)
+        self.changed.emit()
+
+    def value(self):
+        return round(self.spin.value() * self.STEPS) / self.STEPS
+
+    def setValue(self, value):
+        self.spin.setValue(value)
+        self.slider.setValue(round(value * self.STEPS))
