@@ -56,7 +56,7 @@ def gift_text_width(raw):
     return w & 0xFFFF
 
 
-def gift_find_wrap(raw):
+def gift_find_wrap(raw, width=GIFT_TEXT_WIDTH):
     """Zawijanie wiersza, tak jak w grze (0x59B52): indeks znaku nowego wiersza, albo gdy tekst przekroczy
     szerokosc wiersza - indeks ostatniej spacji przed przekroczeniem (0, gdy spacji nie bylo),
     albo -1 na koncu tekstu."""
@@ -67,12 +67,12 @@ def gift_find_wrap(raw):
         if b == 0x20:
             last = i
         acc += gift_glyph_width(b) + GIFT_FONT_SPACING
-        if acc > GIFT_TEXT_WIDTH:
+        if acc > width:
             return last
     return -1
 
 
-def gift_wrap(raw):
+def gift_wrap(raw, width=GIFT_TEXT_WIDTH):
     """Wiersze, na jakie gra podzieli tekst daru, tak jak kod rysujacy tekst (0x59CC7) dla
     wyrownania 6, oraz czy przy tym gubi znaki.
 
@@ -80,8 +80,8 @@ def gift_wrap(raw):
     zawijanie zwraca 0, wiec gra wypisuje pusty wiersz i wyrzuca pierwszy znak reszty
     (`rest = rest[p+1:]`) - i tak az slowo sie zmiesci."""
     lines, rest, lost = [], bytes(raw), False
-    while gift_text_width(rest) > GIFT_TEXT_WIDTH or 0x0A in rest:
-        p = gift_find_wrap(rest)
+    while gift_text_width(rest) > width or 0x0A in rest:
+        p = gift_find_wrap(rest, width)
         if p < 0:                     # w grze nie moze sie zdarzyc (petla sprawdza to samo)
             break
         if p == 0 and rest[:1] != b"\n":

@@ -189,69 +189,198 @@ HOW_GOD_ANGER_DEATH = (
 )
 
 
-TITLE_QUEEN_MARRIAGE_RETRY = "Po odmowie ślubu poseł z propozycją małżeństwa wraca"
+TITLE_QUEEN_STRENGTH = "Minimalna siła królestwa, przy której przychodzi poseł"
 
-DESC_QUEEN_MARRIAGE_RETRY = (
-    'Zmienia zachowanie gry (to nie jest poprawka błędu): propozycję małżeństwa z córką króla '
-    'Wolfganga gra składa raz – w pierwszej turze, w której siła królestwa gracza sięgnie 1000 – '
-    'i odmowa jest ostateczna, bo gra zapisuje wtedy graczowi stan królowej „nigdy”. Kto raz '
-    'odmówił, nie zobaczy posła do końca rozgrywki, a razem z nim traci potomków, których królowa '
-    'rodzi co kilka tur (każdy to darmowy dowódca w zamku). Po włączeniu odmowa zostawia stan '
-    '„jeszcze nieżonaty”, więc poseł – razem z filmikiem o swoim przybyciu – wraca na początku '
-    'każdej następnej tury gracza, dopóki ten się nie zgodzi albo siła królestwa nie spadnie '
-    'poniżej 1000. Zgoda działa dokładnie jak w oryginale: królowa wprowadza się z nastrojem 5. '
-    'Odejście obrażonej królowej (nastrój spadł do 1) i utrata wszystkich budynków nadal kończą '
-    'sprawę na zawsze – zmiana dotyczy wyłącznie odmowy. Komputer propozycję zawsze przyjmuje, '
-    'więc jego nie dotyczy w ogóle. W zapisanej grze, w której gracz już odmówił, stan „nigdy” '
-    'siedzi w samym zapisie i zmiana go nie cofnie: działa od następnej odmowy, czyli w praktyce '
-    'od nowej gry. Tylko wersja DOS.'
+NOTE_QUEEN_STRENGTH = (
+    'Poseł króla Wolfganga z propozycją małżeństwa przychodzi na początku pierwszej tury, w której '
+    'siła królestwa gracza wynosi co najmniej tyle (w oryginale 1000). Siła królestwa to suma po '
+    'zamkach i twierdzach gracza: złoto w skarbcu, chłopi, ulepszenia (szpital 200, szkoła 400, '
+    'kuźnia 230, koszary 200, warsztat 190) i ceny wykupionych licencji, a do tego złoto i chłopi '
+    'wiezieni w armiach. Próg obowiązuje też komputer, który propozycję zawsze przyjmuje: niższy '
+    'daje mu królową i potomków (darmowych dowódców) wcześniej, wyższy – później. Tylko wersja DOS.'
 )
 
-HOW_QUEEN_MARRIAGE_RETRY = (
-    '<p>Królową prowadzi osobna funkcja (<b>plik 0xA47A4</b>, kod '
-    '<code>0x6B3A4</code>), wołana na początku każdej tury gracza (poza 7. misją kampanii '
-    'chrześcijańskiej, w której gra pomija ją w całości). Stan królowej leży w rekordzie gracza '
-    'pod <code>+0x58B</code> i w kodzie jest adresowany jako <code>[eax+0x22883]</code>: '
-    '<code>0</code> = jeszcze nieżonaty, <code>-1</code> = nigdy (odmowa albo ucieczka), '
-    '<code>1</code>–<code>9</code> = nastrój (<code>9</code> = w następnej turze rodzi się '
-    'potomek, <code>1</code> = w następnej turze królowa odchodzi).</p>'
-    '<p>Przy stanie <code>0</code> i sile królestwa co najmniej 1000 gra losuje portret, odtwarza '
-    'filmik <code>p_posla</code> i pokazuje okno z propozycją (<b>plik 0x9C4BB</b>). '
-    'Dalej są dwie drogi:</p>'
-    '<pre>'
-    '0xA4891  83 7D FC 00                   cmp  dword [ebp-4], 0      ; odpowiedź z okna\n'
-    '0xA4895  74 51                         je   0xA48E8               ; „nie”\n'
-    '0xA4897  ...                           stan := 5, następne zdarzenie za 5–8 tur (losowo)\n'
-    '0xA48E6  EB 19                         jmp  0xA4901\n'
-    '0xA48E8  8B 15 EC 45 07 00             mov  edx, [0x745EC]        ; &lt;- wpis relokacji\n'
-    '0xA48EE  69 05 F4 45 07 00 8F 05 00 00 imul eax, [0x745F4], 0x58F ; &lt;- wpis relokacji\n'
-    '0xA48F8  01 D0                         add  eax, edx\n'
-    '0xA48FA  C6 80 83 28 02 00 FF          mov  byte [eax+0x22883], 0xFF   ; stan := -1\n'
-    '0xA4901  E9 22 05 00 00                jmp  0xA4E28               ; koniec funkcji'
-    '</pre>'
-    '<p>Poprawka zmienia w tym jeden bajt – argument <code>FF</code> pod <code>0xA4900</code> '
-    'na <code>00</code>:</p>'
-    '<pre>'
-    'C6 80 83 28 02 00 00          mov  byte [eax+0x22883], 0      ; stan := 0 (jeszcze nieżonaty)'
-    '</pre>'
-    '<p>Stan <code>0</code> to ten sam, od którego zaczyna każdy gracz, więc w następnej turze gra '
-    'wchodzi w tę samą gałąź i składa propozycję jeszcze raz. Instrukcja nie zmienia ani długości, '
-    'ani położenia, nic nie skacze w jej środek, a w zmienianych bajtach '
-    '(<code>0xA48FA</code>–<code>0xA4900</code>) nie ma ani jednego wpisu relokacji – najbliższe '
-    'to <code>0xA48EA</code> i <code>0xA48F0</code>, czyli operandy dwóch instrukcji wyżej. '
-    'W pliku nie trzeba więc poprawiać niczego poza tym jednym bajtem.</p>'
-    '<p>Ten sam zapis „stan := -1” gra robi jeszcze w dwóch miejscach i poprawka celowo ich nie '
-    'rusza: <code>0xA4A57</code> (królowa z nastrojem 1 odchodzi i przy okazji zabiera złoto, '
-    'zsyła zarazę albo niszczy zamek) oraz <code>0x71344</code> (kod niszczenia budynków, gdy '
-    'gracz stracił ostatni). Poprawka odblokowuje wyłącznie drogę odmowy.</p>'
-    '<p>Między kolejnymi propozycjami nie ma przerwy, bo gałąź stanu <code>0</code> kończy się '
-    'skokiem jeszcze przed sprawdzeniem licznika następnego zdarzenia (<code>+0x22885</code>), '
-    'a na odliczanie tur nie ma w tej funkcji miejsca: prawie każda jej instrukcja ma wpis '
-    'relokacji, więc nic nie da się przesunąć, a jedyne wolne miejsce na końcu sekcji kodu jest '
-    'już zajęte przez poprawkę „naziemne nie dołączają do latających” razem z polem rozmiaru '
-    'obiektu LE pod <code>0x2D54</code>, które obie poprawki musiałyby zmieniać naraz.</p>'
-    '<p>Wersji Windows poprawka nie obejmuje – adresów tej funkcji w <code>clash95.exe</code> nie '
-    'sprawdzono na pliku.</p>'
+TITLE_QUEEN_RETRY = "Po odmowie ślubu poseł z propozycją małżeństwa wraca"
+
+NOTE_QUEEN_RETRY = (
+    'W oryginale odmowa jest ostateczna: gra zapisuje graczowi stan królowej „nigdy” i poseł nie '
+    'wraca do końca rozgrywki, a razem z nim przepadają potomkowie, których królowa rodzi co kilka '
+    'tur (każdy to darmowy dowódca w zamku). Po włączeniu odmowa zostawia stan „jeszcze nieżonaty”, '
+    'a poseł – razem z filmikiem o swoim przybyciu – wraca po ustawionej liczbie tur, i tak za '
+    'każdym razem, dopóki gracz się nie zgodzi. Jeśli w tej turze siła królestwa jest za mała, '
+    'przychodzi w pierwszej turze, w której znów wystarczy. Zgoda działa dokładnie jak '
+    'w oryginale. Odejście obrażonej królowej i utrata wszystkich budynków nadal kończą sprawę na '
+    'zawsze. Komputer propozycję zawsze przyjmuje, więc jego zmiana nie dotyczy. W zapisanej '
+    'grze, w której gracz już odmówił, stan „nigdy” siedzi w samym zapisie i zmiana go nie cofnie: '
+    'działa od następnej odmowy, czyli w praktyce od nowej gry. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_WHIM_COSTS = "Koszt każdej z 25 zachcianek królowej"
+
+NOTE_QUEEN_WHIM_COSTS = (
+    'Zachcianka to prośba królowej o prezent za złoto. Gra ma 25 różnych próśb i każda ma własną '
+    'cenę (w oryginale od 20 do 500 złota). Tu można ustawić cenę każdej z nich, od 1 do 9999. '
+    'Zero jest zabronione: przy cenie 0 gracz bez złota mógłby „zapłacić”, a kod wydawania złota '
+    'dzieli przez liczbę zamków ze złotem i przy braku złota gra by się zawiesiła. Cena zmienia '
+    'się tylko u gracza, bo komputer nie spełnia zachcianek. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_INTERVAL_WHIM = "Co ile tur królowa prosi o kolejny prezent"
+
+NOTE_QUEEN_INTERVAL_WHIM = (
+    'Po każdej zachciance (spełnionej albo odrzuconej) gra losuje, ile tur minie do następnej: '
+    'od 5 do 8 (w oryginale). Tu można ustawić dolną i górną granicę tego losowania, od 2 do '
+    '255 tur. Dolna granica nie może być równa 1: odmowa, która obniża nastrój do progu odejścia, '
+    'mogłaby wtedy wyznaczyć następną zachciankę na tę samą turę, w której królowa odchodzi, i '
+    'okno prośby pojawiłoby się tuż po jej odejściu. Dolna granica nie może przekraczać górnej. '
+    'Dotyczy tylko gracza; odstęp przed pierwszą zachcianką i odstęp komputera to osobne '
+    'ustawienia. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_INTERVAL_WEDDING = "Po ilu turach od ślubu pierwsza zachcianka"
+
+NOTE_QUEEN_INTERVAL_WEDDING = (
+    'Zaraz po zgodzie na ślub gra losuje, za ile tur królowa pierwszy raz o coś poprosi: od 5 do '
+    '8 tur (w oryginale). Tu można ustawić granice tego losowania, od 1 do 255 tur; dolna nie '
+    'może przekraczać górnej. Ten sam kod obsługuje też komputer, więc dotyczy też komputera: '
+    'u niego to odstęp do pierwszego wzrostu nastroju. Odstęp między kolejnymi zachciankami '
+    'gracza i odstęp nastroju komputera mają osobne ustawienia. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_INTERVAL_AI = "Co ile tur rośnie nastrój królowej komputera"
+
+NOTE_QUEEN_INTERVAL_AI = (
+    'Komputer nie spełnia zachcianek, ale nastrój jego królowej rośnie sam co 5–8 tur (w '
+    'oryginale; to losowanie od 5 do 8). Tu można ustawić granice tego losowania, od 1 do 255 '
+    'tur; dolna nie może przekraczać górnej. Im rzadziej, tym później komputer ma potomka '
+    '(darmowego dowódcę). Dotyczy tylko komputera. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_MOOD = "Nastrój królowej: zmiany, progi i brak złota"
+
+NOTE_QUEEN_MOOD = (
+    'Nastrój królowej to liczba od 1 do 9. Zaczyna się od 5, spełniona zachcianka podnosi ją o 1 '
+    '(najwyżej do progu potomka), odmowa obniża o 1, a gdy spadnie do progu odejścia, królowa '
+    'odchodzi. Wszystkie te liczby można zmienić. Nastrój zawsze mieści się w 1–9, bo okno dworu '
+    'wybiera opis nastroju z tablicy dziesięciu pozycji bez sprawdzania zakresu, więc wyższy '
+    'nastrój przeczytałby opis spoza tablicy. Zmiany sprawdzono na kopii pliku i w emulacji '
+    'kodu, nie w działającej grze. Tylko wersja DOS.'
+)
+
+NOTE_QUEEN_MOOD_WHIMS = (
+    'O ile zmienia się nastrój po spełnionej zachciance (w oryginale +1, od 0 do 8; nastrój '
+    'nie przekroczy progu potomka) i po odmowie (w oryginale −1, od 0 do 8; nastrój nie spadnie '
+    'poniżej dolnej granicy, czyli progu odejścia, a przy „nigdy nie odchodzi” o 1 powyżej niego). '
+    'Opcja „bez kary, gdy nie stać gracza” sprawia, że naciśnięcie „Nie” przy wyłączonym '
+    'przycisku „Tak” (za mało złota) nie obniża nastroju; dobrowolna odmowa nadal kosztuje. '
+    'Dotyczy tylko gracza.'
+)
+
+# Czesc notki nastroju krolowej (QueenMood): prog potomka - do ramki z nastrojem i potomkami.
+NOTE_QUEEN_MOOD_THRESHOLD = (
+    'Próg potomka: nastrój, przy którym królowa rodzi potomka (w oryginale 9, od 2 do 9). '
+    'Ten sam próg ogranicza wzrost nastroju, więc dotyczy też komputera. Niższy próg to szybsze '
+    'potomstwo, ale nastrój musi zostać wyższy od progu odejścia.'
+)
+
+NOTE_QUEEN_MOOD_AI = (
+    'O ile rośnie nastrój królowej komputera co kilka tur (w oryginale +1, od 0 do 8; nie '
+    'przekroczy progu potomka). Przy 0 nastrój nie rośnie, więc komputer nie ma potomków. '
+    'Dotyczy tylko komputera.'
+)
+
+NOTE_QUEEN_MOOD_LEAVE = (
+    'Próg odejścia: nastrój, przy którym obrażona królowa odchodzi (w oryginale 1; od 1 do '
+    'progu potomka minus 1). „Nigdy nie odchodzi” podnosi dolną granicę odmowy o 1, więc '
+    'żadna odmowa nie obniży nastroju do progu odejścia. Dotyczy tylko gracza.'
+)
+
+TITLE_QUEEN_MOOD_WEDDING = "Nastrój królowej tuż po ślubie"
+
+NOTE_QUEEN_MOOD_WEDDING = (
+    'Nastrój, z którym królowa zaczyna po zgodzie na ślub (w oryginale 5, od 1 do 9). Dotyczy '
+    'też komputera, bo ten sam kod wykonuje się dla niego. Powinien mieścić się między progiem '
+    'odejścia (wyłącznie) a progiem potomka (włącznie), inaczej królowa odejdzie albo '
+    'urodzi potomka od razu. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_MOOD_HEIR = "Nastrój królowej po narodzinach potomka"
+
+NOTE_QUEEN_MOOD_HEIR = (
+    'Nastrój, na który gra ustawia królową po każdym potomku (w oryginale 5, od 1 do 9). Dotyczy '
+    'też komputera. Powinien leżeć między progiem odejścia (wyłącznie) a progiem potomka '
+    '(włącznie), bo nastrój równy progowi potomka oznacza kolejnego potomka przy najbliższej '
+    'okazji. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_HEIR_SEX = "Syn czy córka: szansa na córkę"
+
+NOTE_QUEEN_HEIR_SEX = (
+    'Gra losuje liczbę od 0 do 100 (101 wyników) i dla pierwszych 51 z nich rodzi córkę, dla '
+    'reszty syna, czyli w oryginale córka jest o włos częstsza (około 50,5 %). Tu można ustawić, '
+    'ile z 101 wyników daje córkę: od 0 (zawsze syn) do 101 (zawsze córka). Dotyczy też '
+    'komputera. Syn i córka są tak samo darmowym dowódcą. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_FLIGHT = "Zemsta odchodzącej królowej"
+
+NOTE_QUEEN_FLIGHT = (
+    'Gdy nastrój spadnie do progu odejścia, królowa odchodzi na zawsze i gra losuje jedną z '
+    'czterech zemst, każdą z szansą 25 %: tylko odchodzi, zabiera całe złoto z jednego zamku, '
+    'zatruwa studnię w jednym zamku (zaraza) albo podpala jeden zamek. Tu każdej z czterech '
+    'równie prawdopodobnych możliwości można przypisać dowolną zemstę: cztery razy „Tylko '
+    'odchodzi” oznacza, że królowa nigdy nie mści się na zamkach. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_PLAGUE = "Długość zarazy po zatruciu studni"
+
+NOTE_QUEEN_PLAGUE = (
+    'Jak długo trwa zaraza zesłana przez odchodzącą królową (w oryginale 5 tur, od 1 do 7). '
+    'Dotyczy tylko zemsty „zatruwa studnię”. Tylko wersja DOS.'
+)
+
+TITLE_QUEEN_TEXTS = "Teksty królowej"
+
+NOTE_QUEEN_TEXTS = (
+    'Wszystkie teksty królowej poza zachciankami: propozycja małżeństwa, opisy nastroju w oknie '
+    'dworu, komunikaty o odejściu i zwiastuny narodzin syna i córki. Można zmienić polską '
+    'i angielską wersję każdego tekstu. Teksty muszą się zmieścić w wydzielonych obszarach pliku '
+    'razem z tekstami zachcianek (licznik pokazuje, ile miejsca zostało), mogą mieć co najwyżej '
+    '255 bajtów po wstawieniu nazwy zamku i nie mogą zawierać znaku %, z wyjątkiem jednego %s '
+    '(nazwa zamku) w komunikatach 2–4 o odejściu. Tylko wersja DOS.'
+)
+
+# Opisy czterech zemst odchodzacej krolowej (wartosci 0..3 zakladki "Krolowa").
+QUEEN_FLIGHT_OUTCOMES = ("Tylko odchodzi", "Zabiera całe złoto z jednego zamku",
+                         "Zatruwa studnię w jednym zamku (zaraza)", "Podpala jeden zamek")
+
+# Naglowki grup tekstow krolowej i podpisy wierszy w oknie ich edycji.
+QUEEN_TEXT_GROUP_TITLES = {"marriage": "Propozycja małżeństwa", "mood": "Nastrój królowej w oknie dworu",
+                           "flee": "Odejście królowej", "whim": "Zachcianki", "heir": "Narodziny potomka"}
+QUEEN_TEXT_ROW_LABELS = {
+    "marriage": ("Propozycja posła",),
+    "mood": ("0: brak królowej",) + tuple(f"{i}" for i in range(1, 10)),
+    "flee": QUEEN_FLIGHT_OUTCOMES,
+    "whim": tuple(f"Zachcianka {i}" for i in range(1, 26)),
+    "heir": ("Syn", "Córka"),
+}
+
+# Opis calej zakladki "Krolowa" (ikona "Opis" w jej prawym gornym rogu): akapity zwyklego tekstu.
+INTRO_QUEEN = (
+    'Gdy siła królestwa gracza dojdzie do progu (w oryginale 1000), na początku jego tury '
+    'przychodzi poseł króla Wolfganga z portretem księżniczki i propozycją małżeństwa. Po zgodzie '
+    'królowa co 5–8 tur prosi o prezent za złoto (zachcianka): spełniona prośba poprawia jej '
+    'nastrój, odmowa go psuje. Przy najlepszym nastroju królowa rodzi potomka, czyli darmowego '
+    'dowódcę w zamku gracza, a przy najgorszym odchodzi i czasem zabiera złoto z zamku, zsyła na '
+    'niego zarazę albo go podpala.',
+    'Zakładka pozwala zmienić: kiedy przychodzi poseł i czy wraca po odmowie; cenę i tekst '
+    'każdej z 25 zachcianek oraz to, jak często królowa prosi i co zmienia w jej nastroju '
+    'spełnienie lub odmowa (także brak kary, gdy gracza nie stać); nastrój po ślubie i po '
+    'narodzinach, próg potomka i podział na synów i córki; królową komputera, której nastrój '
+    'rośnie sam; próg odejścia, zemstę królowej, długość zarazy i opcję „nigdy nie odchodzi”; '
+    'a także pozostałe teksty królowej.',
+    'W 7. misji kampanii chrześcijańskiej („Odbić królową”) gra pomija królową w całości. '
+    'Szczegóły każdego ustawienia są pod ikoną ⓘ przy jego ramce.',
 )
 
 

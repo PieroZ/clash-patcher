@@ -8,11 +8,15 @@ from clash_patcher.ui.info_window import info_row, paras
 
 
 class GiftTextPane(QWidget):
-    """Jeden tekst daru: pole do pisania, podglad zlamania wierszy i ostrzezenia."""
+    """Jeden tekst daru: pole do pisania, podglad zlamania wierszy i ostrzezenia.
 
-    def __init__(self, on_change):
+    Z `checker` (wrap(raw), problems(text), width, clean_lines) panel sluzy do innego okienka gry,
+    np. do tekstow krolowej; bez niego liczy tak jak okienko daru."""
+
+    def __init__(self, on_change, caption="Tak gra złamie wiersze w okienku daru:", checker=None):
         super().__init__()
         self.on_change = on_change
+        self.checker = checker
         self._loading = False
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 6, 0, 0)
@@ -20,7 +24,7 @@ class GiftTextPane(QWidget):
         self.edit.setTabChangesFocus(True)
         self.edit.textChanged.connect(self._changed)
         lay.addWidget(self.edit, 3)
-        lay.addWidget(QLabel("Tak gra złamie wiersze w okienku daru:"))
+        lay.addWidget(QLabel(caption))
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
         self.preview.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -46,21 +50,31 @@ class GiftTextPane(QWidget):
         self._loading = False
         self.update_view()
 
+    def problems(self, with_sprite=True):
+        if self.checker is not None:
+            return self.checker.problems(self.text())
+        return cp.gift_text_problems(self.text(), with_sprite)
+
     def errors(self, with_sprite=True):
-        return cp.gift_text_problems(self.text(), with_sprite)[0]
+        return self.problems(with_sprite)[0]
 
     def update_view(self, with_sprite=True):
         raw, _ = cp.mazovia_encode(self.text())
-        lines, _ = cp.gift_wrap(raw)
+        if self.checker is not None:
+            lines, _ = self.checker.wrap(raw)
+            width, clean = self.checker.width, self.checker.clean_lines
+        else:
+            lines, _ = cp.gift_wrap(raw)
+            width, clean = cp.GIFT_TEXT_WIDTH, cp.GIFT_LINES_CLEAN
         out = []
         for i, ln in enumerate(lines):
-            mark = " ←" if i >= cp.GIFT_LINES_CLEAN else ""
+            mark = " ←" if i >= clean else ""
             out.append(f"{i + 1}. {cp.mazovia_decode(ln)}{mark}")
         self.preview.setPlainText("\n".join(out))
         widest = max((cp.gift_text_width(ln) for ln in lines), default=0)
         self.info.setText(f"{len(lines)} {lines_word(len(lines))}, najszerszy "
-                          f"{widest} z {cp.GIFT_TEXT_WIDTH} px, {len(raw)} B.")
-        errors, warnings = cp.gift_text_problems(self.text(), with_sprite)
+                          f"{widest} z {width} px, {len(raw)} B.")
+        errors, warnings = self.problems(with_sprite)
         self.warn.setText(" ".join(warnings))
         self.warn.setVisible(bool(warnings))
         self.err.setText(" ".join(errors))

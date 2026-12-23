@@ -6,6 +6,11 @@ Moduly:
     giftwindow.py okienko daru: szerokosci znakow, zawijanie wierszy, ostrzezenia
     fields.py     proste rodzaje znalezisk (instrukcja, lista ID, tabela, koszt)
     gifts.py      tabele darow swiatyn, ich teksty i sila
+    queen.py      krolowa: prog sily krolestwa, powrot posla, proste liczby (koszty zachcianek,
+                  odstepy, nastroj startowy, plec potomka, zemsta, zaraza)
+    queen_mood.py krolowa: nastroj (progi, kroki, odmowa bez kary) - nowy kod w pliku
+    queen_texts.py krolowa: teksty (zachcianki, nastroj, odejscie, potomkowie)
+    queenwindow.py okna tekstow krolowej: limity, zawijanie wierszy, ostrzezenia
     tiredness.py  zmeczenie: mnoznik meczenia i odpoczynku jednostek pieszych
     walls.py      tabela kosztu i czasu rozbudowy murow
     cheats.py     kody (cheaty) wbudowane w gre
@@ -33,6 +38,13 @@ from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftText
 from clash_patcher.exe.lefixups import LeFixups
 from clash_patcher.exe.mazovia import mazovia_decode, mazovia_encode, mazovia_text
 from clash_patcher.exe.profiles import PROFILES
+from clash_patcher.exe.queen import (
+    QueenFlight, QueenHeirSex, QueenInterval, QueenRetry, QueenStrength, QueenValue,
+    QueenWhimCosts)
+from clash_patcher.exe.queen_mood import QueenMood
+from clash_patcher.exe.queen_texts import QueenTexts
+from clash_patcher.exe.queenwindow import (
+    QUEEN_TEXT_MAX, QUEEN_TEXT_WINDOWS, queen_text_problems, queen_wrap)
 from clash_patcher.exe.tiredness import FootRecovery, TirednessGain
 from clash_patcher.exe.walls import WallTable
 
@@ -41,7 +53,10 @@ __all__ = [
     "EntrenchBonus", "ExeFile", "FootRecovery", "GIFT_COUNT", "GIFT_EFFECTS", "GIFT_LINES_CLEAN",
     "GIFT_LINES_MAX", "GIFT_REROLL_OK", "GIFT_TEXT_WIDTH", "GiftAmount", "GiftAmounts",
     "GiftTable", "GiftTexts", "Instr", "Instr32", "LeFixups", "LinkedValue", "PROFILES",
+    "QUEEN_TEXT_MAX", "QUEEN_TEXT_WINDOWS", "QueenFlight", "QueenHeirSex", "QueenInterval",
+    "QueenMood", "QueenRetry", "QueenStrength", "QueenTexts", "QueenValue", "QueenWhimCosts",
     "TechTable", "TirednessGain", "UNIT_COUNT", "UNIT_NAMES", "UnitByteSet", "UnitDwordList", "WallTable",
     "artefact_label", "cheat_entries", "gift_label", "gift_text_problems", "gift_text_width",
-    "gift_wrap", "mazovia_decode", "mazovia_encode", "mazovia_text", "unit_label",
+    "gift_wrap", "mazovia_decode", "mazovia_encode", "mazovia_text", "queen_text_problems", "queen_wrap",
+    "unit_label",
 ]

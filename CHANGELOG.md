@@ -15,22 +15,50 @@ Numer wersji jest w `clash_patcher/version.py`, widać go w tytule okna i w zak�
   ikonki, postacie na mapie i w bitwie oraz animacje ataku obu jednostek są pomylone względem
   ekranu „Info”. Po włączeniu Rycerstwo i Ciężka jazda zamieniają się wyglądem; nazwy, statystyki,
   ceny, głosy i ekrany „Info” zostają. Tylko wersja DOS.
-- Poprawki: nowa zmiana „Po odmowie ślubu poseł z propozycją małżeństwa wraca”. W oryginale
-  propozycja małżeństwa pojawia się raz, w pierwszej turze z siłą królestwa co najmniej 1000,
-  a odmowa zapisuje graczowi stan królowej „nigdy”, więc poseł nie wraca do końca rozgrywki
-  (a z nim potomkowie, których królowa rodzi co kilka tur). Po włączeniu odmowa zostawia stan
-  „jeszcze nieżonaty” i propozycja wraca w każdej następnej turze gracza, dopóki ten się nie
-  zgodzi; ucieczka obrażonej królowej i utrata wszystkich budynków nadal kończą sprawę na
-  zawsze. Jeden bajt pod 0xA4900, tylko wersja DOS.9
+- Królowa: nowa zakładka z dwoma ustawieniami. „Minimalna siła królestwa, przy której
+  przychodzi poseł” z propozycją małżeństwa: w oryginale 1000, do ustawienia 0–99 999;
+  obowiązuje też komputer, który propozycję zawsze przyjmuje. „Po odmowie ślubu poseł
+  z propozycją małżeństwa wraca”: w oryginale odmowa zapisuje graczowi stan królowej „nigdy”
+  i poseł nie wraca do końca rozgrywki, a po włączeniu propozycja wraca co ustawioną liczbę
+  tur (1–255, domyślnie 5), dopóki gracz się nie zgodzi; ucieczka obrażonej królowej i utrata
+  wszystkich budynków nadal kończą sprawę na zawsze. Zastępuje przełącznik o tej samej nazwie
+  z zakładki „Poprawki”, który z niej zniknął: plik zmieniony tamtym przełącznikiem (jeden
+  bajt pod 0xA4900) program pokazuje jako włączone ustawienie z odstępem 1 tury. Tylko wersja
+  DOS.
+- Królowa: zakładka rozszerzona o ustawienia wszystkich stron życia królowej (tylko wersja DOS;
+  każde czyta wartość z pliku, ma zakres i przywraca oryginalne bajty po ustawieniu oryginału):
+  - Zachcianki: cena każdej z 25 próśb (1–9999, w oryginale 20–500) i ich teksty (polski
+    i angielski); odstęp do następnej zachcianki gracza (w oryginale losowo 5–8 tur, min. 2,
+    max. 255); odstęp do pierwszej zachcianki po ślubie (5–8, 1–255; dotyczy też komputera);
+    zmiana nastroju po zapłacie i po odmowie (w oryginale +1 i −1, kroki 0–8) oraz opcja „bez
+    kary, gdy nie stać gracza” (przy wyłączonym przycisku „Tak” odmowa nie obniża nastroju).
+  - Nastrój i potomkowie: nastrój po ślubie i po narodzinach (w oryginale 5, 1–9; dotyczą też
+    komputera), próg potomka (w oryginale 9, 2–9; także komputer) i podział na synów i córki
+    (w oryginale 51 z 101 wyników losowania to córka, do ustawienia 0–101).
+  - Królowa komputera: krok wzrostu nastroju (w oryginale +1, 0–8; 0 = bez potomków) i odstęp
+    między wzrostami (w oryginale 5–8 tur, 1–255).
+  - Odejście królowej: próg odejścia (w oryginale 1), opcja „nigdy nie odchodzi”, zemsta dla każdej
+    z czterech równie prawdopodobnych możliwości (tylko odchodzi / zabiera złoto / zaraza /
+    podpala zamek; cztery razy „tylko odchodzi” wyłącza zemstę) i długość zarazy (w oryginale 5,
+    1–7).
+  - Teksty: propozycja małżeństwa, 10 opisów nastroju w oknie dworu, 4 komunikaty o odejściu
+    i zwiastuny narodzin syna i córki (polski i angielski, kodowanie Mazovia, max. 255 bajtów
+    po sformatowaniu, w komunikatach o odejściu jedno `%s` = nazwa zamku). Teksty królowej
+    i zachcianek dzielą wydzielone obszary pliku; licznik pokazuje, ile miejsca zostało.
+  Nastrój zawsze mieści się w 1–9, bo okno dworu wybiera jego opis z tablicy dziesięciu pozycji
+  bez sprawdzania zakresu; wyższego maksimum program nie oferuje. Zmiany sprawdzono na kopii
+  pliku (bajty, dezasembler, wpisy relokacji, emulacja całej funkcji królowej), **nie** w
+  działającej grze.
 - Poprawki: nowa poprawka „Gniew Boży nie zawiesza walki”. W oryginale Gniew Boży, który dobije
   oddział stojący poza widokiem pola bitwy, zawiesza grę w animacji jego śmierci (animacja
   posuwa się tylko wtedy, gdy gra rysuje ginącą jednostkę). Trafia w to przede wszystkim walka
   z komputerem. Po włączeniu gra przed animacją przewija widok do ginącego oddziału, tak samo
   jak przy każdej innej śmierci. Tylko wersja DOS.
 - Narzędzia: źródła asemblerowe nowych zmian kodu gry są w `tools/`: `build_godanger_patch.py`
-  (Gniew Boży), `build_cavalry_patch.py` (Rycerstwo i Ciężka jazda) i `build_footrest_patch.py`
-  (regeneracja jednostek pieszych). Z podaną ścieżką do `CLASH.EXE` sprawdzają też oryginalne
-  bajty i wpisy relokacji w pliku.
+  (Gniew Boży), `build_cavalry_patch.py` (Rycerstwo i Ciężka jazda), `build_footrest_patch.py`
+  (regeneracja jednostek pieszych), `build_queen_patch.py` (powrót posła po odmowie)
+  i `build_queen_mood_patch.py` (nastrój królowej).
+  Z podaną ścieżką do `CLASH.EXE` sprawdzają też oryginalne bajty i wpisy relokacji w pliku.
 - Kod podzielony na pakiet `clash_patcher` (warstwy `exe/`, `manual/`, `ui/`) zamiast dwóch
   plików po ~1,5 tys. linii; adresy każdej wersji gry w osobnym pliku, każda zakładka
   w osobnym module. Program działa tak samo, zmienia się tylko polecenie uruchomienia:

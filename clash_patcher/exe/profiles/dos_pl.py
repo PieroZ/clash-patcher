@@ -8,16 +8,30 @@ from clash_patcher.exe.codepatch import CodePatch, EntrenchBonus
 from clash_patcher.exe.fields import (
     CostWithMinimum, Instr, Instr32, TechTable, UnitByteSet, UnitDwordList)
 from clash_patcher.exe.gifts import GiftAmount, GiftAmounts, GiftTable, GiftTexts
+from clash_patcher.exe.queen import (
+    QueenFlight, QueenHeirSex, QueenInterval, QueenRetry, QueenStrength, QueenValue,
+    QueenWhimCosts)
+from clash_patcher.exe.queen_mood import QueenMood
+from clash_patcher.exe.queen_texts import QueenTexts
 from clash_patcher.exe.tiredness import FootRecovery, TirednessGain
 from clash_patcher.exe.walls import WallTable
 from clash_patcher.manual import (
-    DESC_CAVALRY_SWAP, DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_QUEEN_MARRIAGE_RETRY,
-    DESC_TIREDNESS_ADD, HOW_CAVALRY_SWAP, HOW_GOD_ANGER_DEATH, HOW_QUEEN_MARRIAGE_RETRY,
-    HOW_TIREDNESS_ADD, NOTE_FOOT_RECOVERY, NOTE_SPLIT_ICON, NOTE_TEMPLE_MISSION,
-    NOTE_TIREDNESS_GAIN, TITLE_CAVALRY_SWAP, TITLE_FOOT_RECOVERY, TITLE_GOD_ANGER_DEATH,
-    TITLE_QUEEN_MARRIAGE_RETRY, TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD, TITLE_TIREDNESS_GAIN,
-    details_codepatch, details_cost_min, details_foot_recovery, details_gift_amounts,
-    details_temple, details_temple_mission, details_tiredness_gain, details_walls)
+    DESC_CAVALRY_SWAP, DESC_GOD_ANGER_DEATH, DESC_NO_GROUND_ON_FLY, DESC_TIREDNESS_ADD,
+    HOW_CAVALRY_SWAP, HOW_GOD_ANGER_DEATH, HOW_TIREDNESS_ADD, NOTE_FOOT_RECOVERY,
+    NOTE_QUEEN_FLIGHT, NOTE_QUEEN_HEIR_SEX, NOTE_QUEEN_INTERVAL_AI, NOTE_QUEEN_INTERVAL_WEDDING,
+    NOTE_QUEEN_INTERVAL_WHIM, NOTE_QUEEN_MOOD, NOTE_QUEEN_MOOD_HEIR, NOTE_QUEEN_MOOD_WEDDING,
+    NOTE_QUEEN_PLAGUE, NOTE_QUEEN_RETRY, NOTE_QUEEN_STRENGTH, NOTE_QUEEN_TEXTS,
+    NOTE_QUEEN_WHIM_COSTS, NOTE_SPLIT_ICON, NOTE_TEMPLE_MISSION, NOTE_TIREDNESS_GAIN,
+    QUEEN_TEXT_GROUP_TITLES, TITLE_CAVALRY_SWAP, TITLE_FOOT_RECOVERY, TITLE_GOD_ANGER_DEATH,
+    TITLE_QUEEN_FLIGHT, TITLE_QUEEN_HEIR_SEX, TITLE_QUEEN_INTERVAL_AI,
+    TITLE_QUEEN_INTERVAL_WEDDING, TITLE_QUEEN_INTERVAL_WHIM, TITLE_QUEEN_MOOD,
+    TITLE_QUEEN_MOOD_HEIR, TITLE_QUEEN_MOOD_WEDDING, TITLE_QUEEN_PLAGUE, TITLE_QUEEN_RETRY,
+    TITLE_QUEEN_STRENGTH, TITLE_QUEEN_TEXTS, TITLE_QUEEN_WHIM_COSTS, TITLE_TEMPLE_MISSION,
+    TITLE_TIREDNESS_ADD, TITLE_TIREDNESS_GAIN, details_codepatch, details_cost_min,
+    details_foot_recovery, details_gift_amounts, details_queen_flight, details_queen_heir_sex,
+    details_queen_interval, details_queen_mood, details_queen_retry, details_queen_strength,
+    details_queen_texts, details_queen_value, details_queen_whim_costs, details_temple,
+    details_temple_mission, details_tiredness_gain, details_walls)
 
 
 # Bajty poprawki dla obu miejsc kodu dodajacych zmeczenie. Zmieniany fragment ma 46 bajtow
@@ -210,6 +224,70 @@ _FOOT_RECOVERY_CODE = (
 # Wolanie przekierowane do wejscia dla zamkow i twierdz w nowej procedurze (0x60784).
 _FOOT_RECOVERY_CALL = (0x6FB61, "e8b720ffff", "e81e0cffff")
 
+# Krolowa: kod wolany na poczatku kazdej tury gracza (plik 0xA47A4, adres 0x6B3A4). Graczowi bez
+# krolowej (stan 0 pod [rekord+0x22883]) liczy sile krolestwa (funkcja pod 0x93EB5) i porownuje
+# ja z progiem - przy co najmniej tylu przychodzi posel. Prog to operand 'cmp eax, 1000'; bajty
+# wokol (numer gracza, wolanie funkcji sily, skok 'jl') musza byc takie jak w oryginale.
+_QUEEN_STRENGTH = Instr32(0xA4826, "3D")                    # cmp eax, 1000 (wartosc pod 0xA4827)
+_QUEEN_STRENGTH_CONTEXT = [(0xA481C, "a1f4450700"), (0xA4821, "e88ff6feff"), (0xA482B, "0f8cd0000000")]
+
+# Posel wraca po odmowie co N tur. Odmowa zostawia stan 0 i wpisuje do [rekord+0x22885] ture
+# nastepnej propozycji (tura + N; ta sama koncowka co po zgodzie, 0xA48C4), a na poczatku tury
+# gracza bez krolowej gra najpierw sprawdza, czy ta tura juz nadeszla. Miejsce na nowy kod daja
+# wylaczone wolanie dziennika (0xA47D3), zbedne drugie wyliczenie adresu rekordu gracza
+# (0xA47FD) i krotszy test stanu; dwordy wpisow relokacji zostaja na miejscach (kod je omija).
+# NNNNNNNN = N (dword). Zrodlo: tools/build_queen_patch.py, listing w details_queen_retry.
+_QUEEN_RETRY_SITES = [
+    (0xA47D3, "50e8394dfcff83c404", "eb07 e92c010000 9090"),
+    (0xA47EB, "01d00fbe808328020083f8ff0f842b060000", "01c2 0fbe8a83280200 41 0f842d060000 e2d8"),
+    (0xA47FD, "8b15", "eb0a"),
+    (0xA4809, "8f05000001d080b883280200000f85ea000000", "8b88f6220200 663b8a85280200 0f82e5000000"),
+    (0xA48E9, "15", "1d"),
+    (0xA48EE, "6905", "eb04"),
+    (0xA48F4, "8f05000001d0c68083280200ff", "b8NNNNNNNN ebc9 909090909090"),
+]
+# N = 1: zamiast nowego kodu jeden bajt (FF -> 00 pod 0xA4900: odmowa zostawia stan 0), czyli dawny
+# przelacznik "queen_marriage_retry" z zakladki "Poprawki" - tak zmieniony plik czyta sie jako N = 1.
+_QUEEN_RETRY_SINGLE = (0xA48FA, "c68083280200ff", "c6808328020000")
+
+_QUEEN_WHIMS = 0x165414   # 25 x 14 B: u16 koszt + 3 wskazniki tekstu (PL, EN, trzeci)
+
+# Nastroj krolowej (QueenMood). {x} = jeden bajt: h prog potomka, l prog odejscia, f dolna granica
+# odmowy (l albo l+1), p / r / a = krok nastroju po zaplaconej zachciance / po odmowie / u komputera.
+# Dwordy wpisow relokacji (0xA4D27, 0xA4D2D, 0xA4D5E, 0xA4D64, 0xA4DDC, 0xA4DE2) leza miedzy
+# czesciami _a i _b i nowy kod je omija. Zrodlo: tools/build_queen_mood_patch.py.
+_QUEEN_MOOD_SITES = {
+    "heir":     (0xA491E, {"orig": "83f8{h} 0f85ef000000"}),
+    "leave":    (0xA4A2E, {"orig": "83f8{l} 0f8518020000"}),
+    "decision": (0xA4CED, {"orig": "85c0 744e", "poor": "85c0 7448"}),
+    "pay_a":    (0xA4D17, {"orig": "01d0 0fbe8083280200 83f8{h} 7d18 8b15",
+                           "new": "01c2 8a8283280200 04{p} 3c{h} 7e0e eb0a"}),
+    "pay_b":    (0xA4D31, {"orig": "8f050000 01d0 fe8083280200",
+                           "new": "b0{h} 888283280200 90909090",
+                           "poor": "b0{h} 888283280200 85d27402"}),
+    "refuse_a": (0xA4D4E, {"orig": "01d0 0fbe8083280200 83f8{f} 7e18 8b15",
+                           "new": "01c2 8a8283280200 3c{f} 7e1a 2c{r} eb0a"}),
+    "refuse_b": (0xA4D68, {"orig": "8f050000 01d0 fe8883280200",
+                           "new": "3c{f} 7d02 b0{f} 888283280200"}),
+    "ai_a":     (0xA4DCC, {"orig": "01d0 0fbe8083280200 83f8{h} 7d18 8b15",
+                           "new": "01c2 8a8283280200 04{a} 3c{h} 7e0e eb0a"}),
+    "ai_b":     (0xA4DE6, {"orig": "8f050000 01d0 fe8083280200",
+                           "new": "b0{h} 888283280200 90909090"}),
+    "tail":     (0x9BFC4, {"orig": "898534ffffff 8b8534ffffff",
+                           "poor": "8b55f0 909090909090909090"}),
+}
+
+_QUEEN_TEXT_SEGMENTS = [(0x149047, 0x1491C0), (0x14A5D7, 0x14ACDC), (0x14AD63, 0x14AE7F),
+                        (0x14AEAD, 0x14AFED), (0x14B01B, 0x14B191), (0x14B1BF, 0x14B2B1),
+                        (0x14B2D1, 0x14CBF5)]
+_QUEEN_TEXT_GROUPS = [
+    ("marriage", QUEEN_TEXT_GROUP_TITLES["marriage"], [0x164274]),
+    ("mood", QUEEN_TEXT_GROUP_TITLES["mood"], [0x165240 + 12 * i for i in range(10)]),
+    ("flee", QUEEN_TEXT_GROUP_TITLES["flee"], [0x1653E4 + 12 * i for i in range(4)]),
+    ("whim", QUEEN_TEXT_GROUP_TITLES["whim"], [_QUEEN_WHIMS + 2 + 14 * i for i in range(25)]),
+    ("heir", QUEEN_TEXT_GROUP_TITLES["heir"], [0x165574, 0x165580]),
+]
+
 
 DOS_PL = {
     "name": "Clash: wersja DOS (CLASH.EXE, polska)",
@@ -252,6 +330,41 @@ DOS_PL = {
                       note=NOTE_TIREDNESS_GAIN, details=details_tiredness_gain),
         FootRecovery("foot_recovery", TITLE_FOOT_RECOVERY, _FOOT_RECOVERY_CODE, _FOOT_RECOVERY_CALL,
                      _FOOT_TYPES, note=NOTE_FOOT_RECOVERY, details=details_foot_recovery),
+        QueenStrength("queen_strength", TITLE_QUEEN_STRENGTH, _QUEEN_STRENGTH,
+                      _QUEEN_STRENGTH_CONTEXT, note=NOTE_QUEEN_STRENGTH,
+                      details=details_queen_strength),
+        QueenRetry("queen_retry", TITLE_QUEEN_RETRY, _QUEEN_RETRY_SITES, _QUEEN_RETRY_SINGLE,
+                   note=NOTE_QUEEN_RETRY, details=details_queen_retry),
+        QueenWhimCosts("queen_whim_costs", TITLE_QUEEN_WHIM_COSTS, _QUEEN_WHIMS,
+                       note=NOTE_QUEEN_WHIM_COSTS, details=details_queen_whim_costs),
+        QueenInterval("queen_interval_whim", TITLE_QUEEN_INTERVAL_WHIM, Instr32(0xA4D7F, "B8"),
+                      Instr32(0xA4D7A, "BA"), [(0xA4D84, "e86d0efcff")], 2,
+                      note=NOTE_QUEEN_INTERVAL_WHIM, details=details_queen_interval),
+        QueenInterval("queen_interval_wedding", TITLE_QUEEN_INTERVAL_WEDDING, Instr32(0xA48BA, "B8"),
+                      Instr32(0xA48B5, "BA"), [(0xA48BF, "e83213fcff")], 1,
+                      note=NOTE_QUEEN_INTERVAL_WEDDING, details=details_queen_interval),
+        QueenInterval("queen_interval_ai", TITLE_QUEEN_INTERVAL_AI, Instr32(0xA4DFD, "B8"),
+                      Instr32(0xA4DF8, "BA"), [(0xA4E02, "e8ef0dfcff")], 1,
+                      note=NOTE_QUEEN_INTERVAL_AI, details=details_queen_interval),
+        QueenMood("queen_mood", TITLE_QUEEN_MOOD, _QUEEN_MOOD_SITES, note=NOTE_QUEEN_MOOD,
+                  details=details_queen_mood),
+        QueenValue("queen_mood_wedding", TITLE_QUEEN_MOOD_WEDDING, Instr(0xA48A8, "C68083280200"),
+                   [(0xA48A6, "01d0")], 5, 1, 9, note=NOTE_QUEEN_MOOD_WEDDING,
+                   details=details_queen_value),
+        QueenValue("queen_mood_heir", TITLE_QUEEN_MOOD_HEIR, Instr(0xA498B, "C68083280200"),
+                   [(0xA4989, "01d0")], 5, 1, 9, note=NOTE_QUEEN_MOOD_HEIR,
+                   details=details_queen_value),
+        QueenHeirSex("queen_heir_sex", TITLE_QUEEN_HEIR_SEX, 0xA4941,
+                     [(0xA4935, "ba64000000"), (0xA493A, "31c0"), (0xA493C, "e8b512fcff"),
+                      (0xA4946, "c645f821")], note=NOTE_QUEEN_HEIR_SEX,
+                     details=details_queen_heir_sex),
+        QueenFlight("queen_flight", TITLE_QUEEN_FLIGHT, 0xA4C14, (0x5B672, 0x5B6A1, 0x5B71B, 0x5B799),
+                    note=NOTE_QUEEN_FLIGHT, details=details_queen_flight),
+        QueenValue("queen_plague", TITLE_QUEEN_PLAGUE, Instr(0xA4B58, "80889DC80700"),
+                   [(0xA4B51, "80a09dc80700f8")], 5, 1, 7, note=NOTE_QUEEN_PLAGUE,
+                   details=details_queen_value),
+        QueenTexts("queen_texts", TITLE_QUEEN_TEXTS, _QUEEN_TEXT_GROUPS, _QUEEN_TEXT_SEGMENTS,
+                   DOS_TEXT_DELTA, note=NOTE_QUEEN_TEXTS, details=details_queen_texts),
         CodePatch("no_ground_on_fly", "Naziemne nie dołączają do latających nad niedostępnym terenem", [
             (0x2D54, "1A240F00", "00260F00"),                       # rozmiar obiektu kodu w LE
             (0x74847, "8B45E4E8A5A4FEFF", "E854700C00909090"),      # dolaczanie do oddzialu
@@ -280,14 +393,6 @@ DOS_PL = {
                   [(_GOD_ANGER_OFFSET, _GOD_ANGER_ORIG, _GOD_ANGER_NEW)],
                   description=DESC_GOD_ANGER_DEATH,
                   details=details_codepatch(HOW_GOD_ANGER_DEATH)),
-        # Odmowa slubu nie zapisuje juz stanu "nigdy" (-1), tylko zostawia 0 ("jeszcze nieżonaty"),
-        # wiec Queen_NewTurn (plik 0xA47A4) sklada propozycje jeszcze raz w nastepnej turze gracza.
-        # Zmienia sie tylko argument instrukcji: dlugosc i polozenie kodu zostaja takie same,
-        # a w tych bajtach nie ma ani jednego wpisu relokacji (najblizsze: 0xA48EA i 0xA48F0).
-        CodePatch("queen_marriage_retry", TITLE_QUEEN_MARRIAGE_RETRY,
-                  [(0xA48FA, "c68083280200ff", "c6808328020000")],
-                  description=DESC_QUEEN_MARRIAGE_RETRY,
-                  details=details_codepatch(HOW_QUEEN_MARRIAGE_RETRY)),
         # Rycerstwo <-> Ciezka jazda: jedna funkcja pod 0xA63FA i szesc wolan; bajty: _CAVALRY_SWAP_SITES wyzej
         CodePatch("cavalry_look_swap", TITLE_CAVALRY_SWAP, _CAVALRY_SWAP_SITES,
                   description=DESC_CAVALRY_SWAP, details=details_codepatch(HOW_CAVALRY_SWAP)),

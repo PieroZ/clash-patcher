@@ -2,7 +2,8 @@
 from clash_patcher.exe.gamedata import GIFT_EFFECTS, UNIT_NAMES
 from clash_patcher.exe.gifts import GiftAmounts
 from clash_patcher.manual.text import (
-    SRC_MISSIONS, TEMPLE_MISSION_ROWS, TITLE_TEMPLE_MISSION, TITLE_TIREDNESS_ADD)
+    QUEEN_FLIGHT_OUTCOMES, SRC_MISSIONS, TEMPLE_MISSION_ROWS, TITLE_TEMPLE_MISSION,
+    TITLE_TIREDNESS_ADD)
 from clash_patcher.plural import places_locative
 
 
@@ -301,6 +302,467 @@ def details_foot_recovery(ft):
         "<p>Jednostka piesza ze zmęczeniem 100 nie ma punktów akcji, a w armii gracza bez "
         "dowódcy co turę traci też morale. Pomóc jej może tylko dar świątyni.</p>"
         "<p>Źródło poprawki: <code>tools/build_footrest_patch.py</code>. Tylko wersja DOS.</p>"
+    )
+
+
+def details_queen_strength(ft):
+    ctx = ", ".join(f"<code>0x{off:X}</code>" for off, _ in ft.context)
+    return (
+        "<p><b>Gdzie to jest w pliku</b></p>"
+        "<p>Królową prowadzi kod wołany na początku każdej tury gracza (<b>plik 0xA47A4</b>; "
+        "w 7. misji kampanii chrześcijańskiej gra pomija go w całości). Gracz, który nie ma "
+        "jeszcze królowej, dostaje propozycję dopiero wtedy, gdy jego siła królestwa przejdzie to "
+        "porównanie:</p>"
+        "<pre>"
+        "0xA481C  A1 F4 45 07 00         mov  eax, [0x745F4]   ; numer gracza  &lt;- wpis relokacji\n"
+        "0xA4821  E8 8F F6 FE FF         call 0x93EB5          ; siła królestwa\n"
+        "0xA4826  3D E8 03 00 00         cmp  eax, 1000\n"
+        "0xA482B  0F 8C D0 00 00 00      jl   0xA4901          ; mniej: w tej turze bez posła"
+        "</pre>"
+        f"<p>Program zmienia tylko operand porównania: 4 bajty pod "
+        f"<code>0x{ft.instr.value_offset:X}</code>, liczbę ze znakiem (w oryginale "
+        f"{ft.ORIGINAL}). Zakres w programie to {ft.MIN}–{ft.MAX}; przy 0 poseł przychodzi już "
+        "w pierwszej turze gry. Przy wczytaniu pliku program sprawdza też bajty instrukcji wokół "
+        f"({ctx}); jeśli wyglądają inaczej niż w oryginale, ustawienie zostaje wyłączone.</p>"
+        "<p><b>Siła królestwa</b></p>"
+        "<p>Liczy ją funkcja pod <code>0x93EB5</code>: suma wartości wszystkich zamków i twierdz "
+        "gracza (funkcja pod <code>0x93DA3</code>: złoto w skarbcu + chłopi + 200 za szpital, "
+        "400 za szkołę, 230 za kuźnię, 200 za koszary, 190 za warsztat + ceny wykupionych "
+        "licencji), a do tego złoto i chłopi wiezieni w armiach gracza. Tej samej liczby gra "
+        "używa także w innych miejscach, np. w regułach komputera; program zmienia wyłącznie "
+        "próg posła.</p>"
+        "<p><b>Komputer</b></p>"
+        "<p>Komputer dostaje tę samą propozycję i zawsze ją przyjmuje, więc próg działa także na "
+        "niego: przy niższym wcześniej ma królową, a z nią mniej więcej co 26 tur darmowego "
+        "dowódcę.</p>"
+        "<p>Opis siły królestwa pochodzi z rozpracowanego kodu gry obok tego projektu, listing "
+        "odczytano wprost z pliku. Tylko wersja DOS.</p>"
+    )
+
+
+_QUEEN_RETRY_ORIG = (
+    "0xA47D3  50 E8 39 4D FC FF 83 C4 04     push eax / call 0x69512 / add esp, 4   ; dziennik (wyłączony)\n"
+    "0xA47DC  A1 EC 45 07 00                 mov  eax, [0x745EC]           ; &lt;- wpis relokacji\n"
+    "0xA47E1  69 15 F4 45 07 00 8F 05 00 00  imul edx, [0x745F4], 0x58F    ; &lt;- wpis relokacji\n"
+    "0xA47EB  01 D0                          add  eax, edx                 ; rekord gracza\n"
+    "0xA47ED  0F BE 80 83 28 02 00           movsx eax, byte [eax+0x22883] ; stan\n"
+    "0xA47F4  83 F8 FF                       cmp  eax, -1\n"
+    "0xA47F7  0F 84 2B 06 00 00              je   0xA4E28                  ; „nigdy”: koniec\n"
+    "0xA47FD  8B 15 EC 45 07 00              mov  edx, [0x745EC]           ; &lt;- wpis relokacji\n"
+    "0xA4803  69 05 F4 45 07 00 8F 05 00 00  imul eax, [0x745F4], 0x58F    ; &lt;- wpis relokacji\n"
+    "0xA480D  01 D0                          add  eax, edx                 ; rekord gracza drugi raz\n"
+    "0xA480F  80 B8 83 28 02 00 00           cmp  byte [eax+0x22883], 0\n"
+    "0xA4816  0F 85 EA 00 00 00              jne  0xA4906                  ; żonaty: nastrój, potomek, zachcianki\n"
+    "0xA481C  ...                            siła królestwa, portret, filmik, okno propozycji\n"
+    "0xA48E8  8B 15 EC 45 07 00              mov  edx, [0x745EC]           ; odmowa  &lt;- wpis relokacji\n"
+    "0xA48EE  69 05 F4 45 07 00 8F 05 00 00  imul eax, [0x745F4], 0x58F    ; &lt;- wpis relokacji\n"
+    "0xA48F8  01 D0                          add  eax, edx\n"
+    "0xA48FA  C6 80 83 28 02 00 FF           mov  byte [eax+0x22883], 0xFF ; stan := -1\n"
+    "0xA4901  E9 22 05 00 00                 jmp  0xA4E28                  ; koniec"
+)
+
+_QUEEN_RETRY_NEW = (
+    "0xA47D3  EB 07                          jmp  0xA47DC                  ; dziennik pominięty\n"
+    "0xA47D5  E9 2C 01 00 00                 jmp  0xA4906                  ; dla stanu 1..9 (cel loop niżej)\n"
+    "0xA47DA  90 90\n"
+    "0xA47DC  A1 EC 45 07 00                 mov  eax, [0x745EC]           ; bez zmian\n"
+    "0xA47E1  69 15 F4 45 07 00 8F 05 00 00  imul edx, [0x745F4], 0x58F    ; bez zmian\n"
+    "0xA47EB  01 C2                          add  edx, eax                 ; edx = rekord gracza, eax = świat\n"
+    "0xA47ED  0F BE 8A 83 28 02 00           movsx ecx, byte [edx+0x22883] ; ecx = stan\n"
+    "0xA47F4  41                             inc  ecx\n"
+    "0xA47F5  0F 84 2D 06 00 00              je   0xA4E28                  ; stan -1: koniec, jak w oryginale\n"
+    "0xA47FB  E2 D8                          loop 0xA47D5                  ; ecx = stan; różny od 0: 0xA4906\n"
+    "0xA47FD  EB 0A                          jmp  0xA4809                  ; omija dwa dwordy wpisów relokacji\n"
+    "0xA4809  8B 88 F6 22 02 00              mov  ecx, [eax+0x222F6]       ; cx = numer tury\n"
+    "0xA480F  66 3B 8A 85 28 02 00           cmp  cx, [edx+0x22885]        ; tura następnej propozycji\n"
+    "0xA4816  0F 82 E5 00 00 00              jb   0xA4901                  ; jeszcze nie pora: koniec\n"
+    "0xA481C  ...                            dalej bez zmian\n"
+    "0xA48E8  8B 1D EC 45 07 00              mov  ebx, [0x745EC]           ; odmowa: ebx = świat\n"
+    "0xA48EE  EB 04                          jmp  0xA48F4                  ; omija dword wpisu relokacji\n"
+    "0xA48F4  B8 NN NN NN NN                 mov  eax, N\n"
+    "0xA48F9  EB C9                          jmp  0xA48C4                  ; końcówka zgody, bez „stan := 5”\n"
+    "0xA48FB  90 (×6)\n"
+    "0xA4901  E9 22 05 00 00                 jmp  0xA4E28                  ; bez zmian"
+)
+
+_QUEEN_RETRY_TAIL = (
+    "0xA48C4  66 8B 9B F6 22 02 00           mov  bx, [ebx+0x222F6]        ; numer tury\n"
+    "0xA48CB  01 C3                          add  ebx, eax                 ; + N (po zgodzie: + losowe 5–8)\n"
+    "0xA48CD  ...                            eax = rekord gracza\n"
+    "0xA48DF  66 89 98 85 28 02 00           mov  [eax+0x22885], bx        ; tura następnej propozycji\n"
+    "0xA48E6  EB 19                          jmp  0xA4901"
+)
+
+
+def details_queen_retry(ft):
+    rows = "".join(
+        f"<tr><td><code>0x{off:X}</code></td><td align='center'>{len(orig)} B</td></tr>"
+        for off, orig, _ in ft.sites)
+    total = sum(len(orig) for _, orig, _ in ft.sites)
+    soff, sorig, snew = ft.single
+    one = next(soff + i for i, (a, b) in enumerate(zip(sorig, snew)) if a != b)
+    return (
+        "<p><b>Stan królowej</b></p>"
+        "<p>Kod królowej (<b>plik 0xA47A4</b>) jest wołany na początku każdej tury gracza. Stan "
+        "królowej leży w rekordzie gracza pod <code>+0x58B</code> (w kodzie "
+        "<code>[rekord+0x22883]</code>): <code>0</code> = jeszcze nieżonaty, <code>-1</code> = "
+        "nigdy (odmowa albo ucieczka), <code>1</code>–<code>9</code> = nastrój. Pod "
+        "<code>+0x58D</code> (<code>[rekord+0x22885]</code>) jest 16-bitowy numer tury "
+        "następnego zdarzenia. Oryginał używa go tylko u żonatego gracza (zachcianki co 5–8 "
+        "tur); u nieżonatego jest w nim 0, bo nowa gra zeruje cały świat gry (kod pod "
+        "<code>0x9F864</code>).</p>"
+        "<p><b>Oryginał</b></p>"
+        "<pre>" + _QUEEN_RETRY_ORIG + "</pre>"
+        "<p><b>Po zmianie</b></p>"
+        "<pre>" + _QUEEN_RETRY_NEW + "</pre>"
+        "<p>Odmowa nie zapisuje już stanu <code>-1</code>, tylko zostawia <code>0</code> i wpisuje "
+        "numer tury następnej propozycji: bieżąca tura + N. Robi to ta sama końcówka "
+        "(<code>0xA48C4</code>), która po zgodzie wpisuje turę pierwszej zachcianki:</p>"
+        "<pre>" + _QUEEN_RETRY_TAIL + "</pre>"
+        "<p>Na początku tury nieżonatego gracza gra porównuje numer tury z tym polem (bez znaku, "
+        "tak samo jak przy zachciankach) i dopóki ta tura nie nadejdzie, nie liczy siły "
+        "królestwa ani nie losuje portretu. Kto nigdy nie odmówił, ma w tym polu 0, więc pierwsza "
+        "propozycja przychodzi dokładnie tak jak w oryginale.</p>"
+        "<p><b>Skąd miejsce na nowy kod</b></p>"
+        "<p>Prawie każda instrukcja tej funkcji ma wpis relokacji, więc nic nie da się przesunąć. "
+        "Miejsce dają trzy rzeczy: wołanie dziennika na początku funkcji (<code>0xA47D3</code>; "
+        "dziennik jest w wydanej grze wyłączony na stałe, a samo wołanie zdejmuje ze stosu to, "
+        "co odłożyło), drugie wyliczenie adresu rekordu gracza (<code>0xA47FD</code>–"
+        "<code>0xA480E</code>), zbędne, bo adres zostaje w rejestrze, i krótszy test stanu "
+        "(<code>inc ecx</code> / <code>loop</code>). Wszystkie dwordy wpisów relokacji zostają co "
+        "do bajtu na swoich miejscach: nowy kod używa ich jako operandów tak jak oryginał albo "
+        "omija je skokami, więc tablica relokacji się nie zmienia.</p>"
+        "<p><b>Zmieniane miejsca w pliku</b></p>"
+        + _TBL +
+        "<tr><th align='left'>Offset</th><th align='left'>Długość</th></tr>"
+        + rows +
+        "</table>"
+        f"<p>Razem {total} bajtów; liczba tur N leży pod <code>0x{ft.turns_offset:X}</code> "
+        f"(dword, program zapisuje {ft.MIN_TURNS}–{ft.MAX_TURNS}). Przy <b>N = 1</b> program "
+        "zamiast nowego kodu zmienia jeden bajt: <code>FF</code> → <code>00</code> pod "
+        f"<code>0x{one:X}</code>, czyli argument instrukcji spod <code>0x{soff:X}</code>. To "
+        "dawny przełącznik z zakładki „Poprawki”: odmowa zostawia stan 0, a poseł wraca "
+        "w każdej następnej turze – tak samo jak przy nowym kodzie z N = 1. Dlatego plik "
+        "zmieniony tamtym przełącznikiem program pokazuje jako włączone ustawienie z odstępem "
+        "1 tury. Wyłączenie przywraca oryginalne bajty wszystkich miejsc.</p>"
+        "<p>W środek zmienianych zakresów nic nie skacze (sprawdzone na całej sekcji kodu i na "
+        "wszystkich 32 485 wpisach relokacji). Nowy kod zmienia tylko <code>ecx</code> i (przy "
+        "odmowie) <code>ebx</code>, które funkcja odtwarza przy wyjściu. Ten sam zapis „stan := "
+        "-1” gra robi jeszcze w dwóch miejscach, których zmiana nie rusza: <code>0xA4A57</code> "
+        "(odchodzi obrażona królowa) i <code>0x71344</code> (gracz stracił ostatni budynek).</p>"
+        "<p>Źródło asemblerowe: <code>tools/build_queen_patch.py</code>. Tylko wersja DOS.</p>"
+    )
+
+
+_QUEEN_NOT_TESTED = (
+    "<p>Zmianę sprawdzono na kopii pliku (bajty, rozkład instrukcji, relokacje) i w emulacji "
+    "kodu; <b>nie</b> sprawdzono jej w działającej grze.</p>"
+)
+
+
+def details_queen_whim_costs(ft):
+    first, last = ft.entry_offset(0), ft.entry_offset(ft.COUNT - 1)
+    return (
+        "<p><b>Gdzie to jest w pliku</b></p>"
+        f"<p>Tablica zachcianek leży w danych gry od <code>0x{first:X}</code>: {ft.COUNT} wpisów po "
+        f"{ft.STRIDE} bajtów (ostatni pod <code>0x{last:X}</code>). Wpis zaczyna się 16-bitową ceną "
+        "w złocie, dalej są trzy wskaźniki tekstu (polski, angielski, trzeci język). Program "
+        f"zmienia wyłącznie te {ft.COUNT} liczb; teksty edytuje się osobno.</p>"
+        "<p>Gra losuje numer zachcianki 0–24 (<code>Random(0, 24)</code>), bierze cenę z tablicy "
+        "i pokazuje okno z tekstem; przycisk „Tak” jest wyłączony, gdy cena przekracza złoto "
+        "gracza (suma po zamkach).</p>"
+        "<p><b>Oryginalne ceny</b></p>"
+        "<p>30, 50, 200, 70, 25, 100, 100, 100, 100, 100, 20, 300, 70, 70, 70, 70, 35, 70, 500, "
+        "50, 40, 150, 50, 50, 20.</p>"
+        "<p><b>Zakres</b></p>"
+        f"<p>Program zapisuje ceny {ft.MIN}–{ft.MAX}. Cena 0 jest zabroniona: gracz bez złota "
+        "mógłby ją „zapłacić”, a kod wydawania złota dzieli przez liczbę zamków, które mają "
+        "złoto (<code>idiv</code> pod <code>0x941E5</code>), więc przy braku złota gra dzieliłaby "
+        "przez zero.</p>"
+        "<p>Komputer zachcianek nie spełnia, więc ceny dotyczą tylko gracza.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+_QUEEN_INTERVAL_SITES = {
+    "queen_interval_whim": (
+        "kolejna zachcianka gracza: po każdej zachciance, spełnionej albo odrzuconej",
+        "0xA4D74", "po zachciance gracza",
+        "<p>Zakres min. 2: przy 1 odmowa, która obniża nastrój do progu odejścia, mogłaby "
+        "wyznaczyć następną zachciankę na turę odejścia, a okno prośby wyskoczyłoby tuż po "
+        "odejściu królowej (zapłata zmieniłaby wtedy stan z −1 na 0, czyli „znów ślub”).</p>"),
+    "queen_interval_wedding": (
+        "pierwsza zachcianka po zgodzie na ślub; ten sam kod wykonuje się też dla komputera",
+        "0xA48AF", "po ślubie (gracz i komputer)",
+        "<p>To miejsce jest wspólne: gracz i komputer przechodzą tędy po zgodzie na ślub, więc "
+        "zmiana dotyczy obu. U komputera wyznacza ona pierwszy wzrost nastroju.</p>"),
+    "queen_interval_ai": (
+        "odstęp między wzrostami nastroju królowej komputera",
+        "0xA4DF2", "licznik nastroju komputera",
+        "<p>Komputer nie spełnia zachcianek: jego nastrój rośnie sam o krok z ustawienia "
+        "„Nastrój królowej: zmiany, progi i brak złota”, po czym gra losuje odstęp do następnego "
+        "wzrostu.</p>"),
+}
+
+
+def details_queen_interval(ft):
+    what, start, short, extra = _QUEEN_INTERVAL_SITES[ft.key]
+    return (
+        "<p><b>Co to jest</b></p>"
+        f"<p>Losowanie <code>Random(min, max)</code>: {what}. W kodzie wygląda to tak "
+        f"(od <code>{start}</code>, {short}):</p>"
+        "<pre>"
+        "BA 08 00 00 00        mov  edx, 8      ; max\n"
+        "B8 05 00 00 00        mov  eax, 5      ; min\n"
+        "E8 xx xx xx xx        call 0x65BF6     ; Random(min, max)"
+        "</pre>"
+        "<p>Program zmienia dwa operandy: dword max pod "
+        f"<code>0x{ft.max_instr.value_offset:X}</code> i dword min pod "
+        f"<code>0x{ft.min_instr.value_offset:X}</code> (w oryginale 8 i 5). Przy wczytaniu "
+        "sprawdza też bajty wokół (wołanie losowania); jeśli wyglądają inaczej, ustawienie "
+        "zostaje wyłączone.</p>"
+        "<p><b>Zakres</b></p>"
+        f"<p>Dolna granica {ft.lo}–{ft.hi}, górna od dolnej do {ft.hi}. Losowanie liczy "
+        "<code>min + (stan mod (max + 1 − min))</code>, więc granica górna mniejsza od dolnej "
+        "dałaby dzielenie przez zero; program tego nie dopuszcza.</p>"
+        + extra +
+        "<p>Trzy losowania 5–8 w tym kodzie (po ślubie, po zachciance gracza, licznik komputera) "
+        "są osobnymi instrukcjami, dlatego każde ma własne ustawienie.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+_QUEEN_VALUE_TEXT = {
+    "queen_mood_wedding": (
+        "nastrój po zgodzie na ślub",
+        "0xA48A8  C6 80 83 28 02 00 05   mov  byte [eax+0x22883], 5   ; nastrój po ślubie",
+        "<p>Ta instrukcja wykonuje się dla gracza i dla komputera, więc zmiana dotyczy obu.</p>"),
+    "queen_mood_heir": (
+        "nastrój po narodzinach potomka",
+        "0xA498B  C6 80 83 28 02 00 05   mov  byte [eax+0x22883], 5   ; nastrój po narodzinach",
+        "<p>Ta instrukcja wykonuje się dla gracza i dla komputera, więc zmiana dotyczy obu.</p>"),
+    "queen_plague": (
+        "długość zarazy po zatruciu studni",
+        "0xA4B51  80 A0 9D C8 07 00 F8   and  byte [eax+0x7C89D], 0xF8\n"
+        "0xA4B58  80 88 9D C8 07 00 05   or   byte [eax+0x7C89D], 5    ; długość zarazy",
+        "<p>Długość zarazy to trzy najmłodsze bity bajtu budynku (pod <code>+0x7C89D</code> "
+        "świata gry): <code>and 0xF8</code> je zeruje, a <code>or N</code> wpisuje liczbę tur. "
+        "Trzy bity mieszczą 0–7; program zapisuje 1–7 (0 wyłączałoby zarazę, a 5 jest "
+        "oryginałem). Zmiana dotyczy tylko zemsty „zatruwa studnię”.</p>"),
+}
+
+
+def details_queen_value(ft):
+    what, listing, extra = _QUEEN_VALUE_TEXT[ft.key]
+    ctx = ", ".join(f"<code>0x{off:X}</code>" for off, _ in ft.context)
+    if ft.key == "queen_plague":
+        limit = ""
+    else:
+        limit = ("<p>Nastrój leży w 1–9, bo okno dworu bierze opis nastroju z tablicy dziesięciu "
+                 "pozycji (plik <code>0x165240</code>) bez sprawdzania zakresu. Wartość powinna "
+                 "mieścić się między progiem odejścia (wyłącznie) a progiem potomka "
+                 "(włącznie): zbyt niska oznaczałaby natychmiastowe odejście, zbyt wysoka "
+                 "natychmiastowego potomka. Program sprawdza to w oknie, a plik pozwala na "
+                 "każdą wartość z zakresu. Zapisane gry zachowują stary nastrój.</p>")
+    return (
+        "<p><b>Gdzie to jest w pliku</b></p>"
+        f"<p>Jeden bajt (operand instrukcji) pod <code>0x{ft.instr.value_offset:X}</code> "
+        f"({what}). Oryginał: {ft.original}, zakres w programie: {ft.lo}–{ft.hi}.</p>"
+        "<pre>" + listing + "</pre>"
+        + extra + limit +
+        f"<p>Przy wczytaniu program sprawdza też bajty wokół ({ctx}); jeśli wyglądają "
+        "inaczej, ustawienie zostaje wyłączone.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+def details_queen_heir_sex(ft):
+    return (
+        "<p><b>Gdzie to jest w pliku</b></p>"
+        "<p>Gdy nastrój osiągnie próg potomka, gra losuje płeć:</p>"
+        "<pre>"
+        "0xA4935  BA 64 00 00 00      mov  edx, 100\n"
+        "0xA493A  31 C0               xor  eax, eax\n"
+        "0xA493C  E8 B5 12 FC FF      call 0x65BF6      ; Random(0, 100): 101 wyników\n"
+        "0xA4941  83 F8 32            cmp  eax, 50\n"
+        "0xA4944  76 06               jbe  0xA494C      ; 0..50: córka (typ 0x22)\n"
+        "0xA4946  C6 45 F8 21         mov  byte [ebp-8], 0x21   ; inaczej syn (0x21)"
+        "</pre>"
+        "<p>Córką jest więc 51 z 101 wyników (około 50,5 %). Program ustawia liczbę D wyników, "
+        "które dają córkę (0–101). Dla D = 51 zostają oryginalne bajty. Dla innego D zapisuje "
+        f"<code>cmp eax, D</code> (operand pod <code>0x{ft.value_offset:X}</code>) i zmienia "
+        f"<code>jbe</code> (<code>76</code>) na <code>jb</code> (<code>72</code>) pod "
+        f"<code>0x{ft.opcode_offset:X}</code>: córka, gdy wylosowano mniej niż D. "
+        "Losowanie zostaje nietknięte.</p>"
+        "<p>D = 0 daje zawsze syna, D = 101 zawsze córkę. Syn i córka są tak samo darmowym "
+        "dowódcą. Kod wykonuje się też dla komputera, więc zmiana dotyczy obu.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+def details_queen_flight(ft):
+    rows = "".join(
+        f"<tr><td>{k + 1}</td><td><code>0x{ft.slot_offset(k):X}</code></td>"
+        f"<td>{QUEEN_FLIGHT_OUTCOMES[ft.ORIGINAL[k]]}</td>"
+        f"<td><code>0x{ft.case_offset(ft.ORIGINAL[k]):X}</code></td></tr>"
+        for k in range(ft.SLOTS))
+    return (
+        "<p><b>Jak królowa się mści</b></p>"
+        "<p>Gdy nastrój spadnie do progu odejścia, gra wpisuje stan „odeszła” (−1), losuje "
+        "<code>Random(0, 3)</code> i skacze tablicą skoków:</p>"
+        "<pre>"
+        "0xA4A5E  BA 03 00 00 00 / 31 C0   Random(0, 3) -> [ebp-0x30]\n"
+        "0xA4C24  83 7D D0 03 / 77 E7 / 8B 45 D0 / C1 E0 02\n"
+        "         2E FF A0 14 B8 05 00      jmp  [cs:eax*4 + tablica]"
+        "</pre>"
+        "<p>Tablica ma cztery dwordy (każdy z własnym wpisem relokacji, 32-bitowy cel w obiekcie "
+        "kodu):</p>"
+        + _TBL +
+        "<tr><th align='left'>Wylosowane</th><th align='left'>Wpis tablicy</th>"
+        "<th align='left'>Oryginalna zemsta</th><th align='left'>Kod zemsty</th></tr>"
+        + rows +
+        "</table>"
+        "<p>Program podmienia dword każdego wpisu na adres kodu wybranej zemsty i poprawia cel "
+        "jego wpisu relokacji, więc każdą z czterech równie prawdopodobnych wartości można "
+        "przypisać dowolnej zemście. Zemsty: " + ", ".join(
+            f"{i}: {QUEEN_FLIGHT_OUTCOMES[i]}" for i in range(4)) + ". Cztery razy „Tylko odchodzi” "
+        "oznacza, że królowa nigdy nie mści się na zamkach. Losowanie i kod zemst nie są "
+        "zmieniane.</p>"
+        "<p>Program sprawdza przy wczytaniu, że każdy wpis tablicy jest jednym z czterech znanych "
+        "adresów i że ma dokładnie jeden wpis relokacji z odpowiednim celem.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
+    )
+
+
+def details_queen_mood(ft):
+    rows = "".join(
+        f"<tr><td>{name}</td><td><code>0x{off:X}</code></td>"
+        f"<td align='center'>{next(iter(forms.values())).size} B</td></tr>"
+        for name, (off, forms) in ft.sites.items())
+    return (
+        "<p><b>Nastrój w kodzie</b></p>"
+        "<p>Nastrój królowej to bajt w rekordzie gracza (<code>[rekord+0x22883]</code>), "
+        "u żonatej królowej 1–9. Kod wołany co turę (<b>plik 0xA47A4</b>) zmienia go w trzech "
+        "miejscach: po zapłaconej zachciance, po odmowie i u komputera, a dwa progi "
+        "(potomek, odejście) są porównaniami <code>cmp eax, N</code>:</p>"
+        "<pre>"
+        "0xA491E  83 F8 09 / 0F 85 EF 00 00 00   cmp eax, 9   / jne ...   ; próg potomka H\n"
+        "0xA4A2E  83 F8 01 / 0F 85 18 02 00 00   cmp eax, 1   / jne ...   ; próg odejścia L\n"
+        "\n"
+        "po zapłacie (0xA4D17..0xA4D3C), nastrój + 1, jeśli mniejszy od 9:\n"
+        "  add eax, edx / movsx eax, byte [eax+0x22883] / cmp eax, 9 / jge ...\n"
+        "  ...  add eax, edx / inc byte [eax+0x22883]\n"
+        "po odmowie (0xA4D3F..0xA4D73), nastrój − 1, jeśli większy od 1:\n"
+        "  add eax, edx / movsx eax, byte [eax+0x22883] / cmp eax, 1 / jle ...\n"
+        "  ...  add eax, edx / dec byte [eax+0x22883]\n"
+        "komputer (0xA4DCC..0xA4DF1): jak po zapłacie, nastrój + 1, jeśli mniejszy od 9"
+        "</pre>"
+        "<p>Dwa progi i trzy zmiany nastroju dzielą te same bajty (próg potomka H jest w "
+        "sprawdzeniu potomka, w ograniczeniu po zapłacie i w ograniczeniu komputera; próg "
+        "odejścia i dolna granica odmowy w kodzie odmowy), dlatego to jedno ustawienie.</p>"
+        "<p><b>Nowy kod</b></p>"
+        "<p>Zamiast <code>inc</code>/<code>dec</code> kod liczy <code>nastrój ± krok</code> "
+        "i przycina wynik. <code>H</code> to próg potomka, <code>F</code> dolna granica "
+        "odmowy (próg odejścia albo o 1 więcej przy „nigdy nie odchodzi”), <code>p</code>, "
+        "<code>r</code>, <code>a</code> to kroki po zapłacie, odmowie i u komputera:</p>"
+        "<pre>"
+        "zapłata   add edx, eax / mov al, [edx+0x22883] / add al, p / cmp al, H / jle ok\n"
+        "          jmp ustaw_H      ; ... mov al, H / mov [edx+0x22883], al\n"
+        "odmowa    add edx, eax / mov al, [edx+0x22883] / cmp al, F / jle bez_zmian\n"
+        "          sub al, r / jmp ...  ; ... cmp al, F / jge ok / mov al, F / mov [edx+0x22883], al\n"
+        "komputer  jak zapłata, z krokiem a"
+        "</pre>"
+        "<p>Nastrój nigdy więc nie przekroczy H ani nie spadnie poniżej F (gdy nie był niższy). "
+        "Przy kroku 1 i oryginalnych progach program zostawia oryginalne bajty.</p>"
+        "<p><b>Brak kary, gdy nie stać gracza</b></p>"
+        "<p>Okno zachcianki (<b>plik 0x9BC7E</b>) pamięta, że przycisk „Tak” jest wyłączony "
+        "(zbyt mało złota), w <code>[ebp-0x10]</code>. Na końcu funkcji są 12 zbędnych bajtów "
+        "(zapis i odczyt <code>eax</code>, <code>0x9BFC4</code>); program zamienia je na "
+        "<code>mov edx, [ebp-0x10]</code> i dopełnia <code>nop</code>-ami, więc okno zwraca "
+        "wynik w <code>eax</code> i flagę w <code>edx</code>. Skok „odmowa” (<code>0xA4CED</code>) "
+        "trafia wtedy w kod, który przy <code>edx</code> różnym od zera nie zmienia nastroju "
+        "(<code>test edx, edx / je</code> w kodzie zapłaty <code>0xA4D39</code>). Dobrowolna "
+        "odmowa nadal kosztuje.</p>"
+        "<p><b>Dwordy relokacji</b></p>"
+        "<p>W środku zmienianych zakresów leżą dwordy wpisów relokacji (źródła pod "
+        "<code>0xA4D27</code>, <code>0xA4D2D</code>, <code>0xA4D5E</code>, <code>0xA4D64</code>, "
+        "<code>0xA4DDC</code>, <code>0xA4DE2</code>). Zostają co do bajtu na miejscu: nowy kod "
+        "omija je skokami, więc tablica relokacji się nie zmienia.</p>"
+        "<p><b>Zmieniane miejsca w pliku</b></p>"
+        + _TBL +
+        "<tr><th align='left'>Miejsce</th><th align='left'>Offset</th>"
+        "<th align='left'>Długość</th></tr>"
+        + rows +
+        "</table>"
+        "<p><b>Zakresy i dlaczego</b></p>"
+        "<ul>"
+        "<li>Kroki zmian: 0–8.</li>"
+        "<li>Próg potomka 2–9, próg odejścia od 1 do progu potomka − 1. Maksimum powyżej 9 "
+        "<b>nie jest oferowane</b>: okno dworu wybiera opis nastroju z tablicy dziesięciu "
+        "pozycji (<code>0x165240</code>) bez sprawdzania zakresu i wyższy nastrój "
+        "odczytałby wskaźniki spoza tablicy.</li>"
+        "<li>Zapłata i krok komputera przycinają nastrój do H (≤ 9), odmowa nie schodzi poniżej "
+        "F (≥ 1), więc nastrój zawsze mieści się w 1–9.</li>"
+        "<li>Odstęp przed zachcianką min. 2 (osobne ustawienie); losowanie wymaga min ≤ max.</li>"
+        "</ul>"
+        "<p>Zapisane gry: nastrój wyższy od obniżonego progu potomka, odmowa zapisana jako −1 "
+        "i start misji 9 kampanii chrześcijańskiej (nastrój 5 wpisany w kodzie misji) nie są "
+        "zmieniane.</p>"
+        "<p>Zachowanie nowego i starego kodu porównano w emulacji dla wszystkich nastrojów "
+        "−1..9, progów 2..9, kroków 0..8 i dolnych granic 1..8; kod sprawdzono też "
+        "dezasemblerem, a skoki i wpisy relokacji skanem całej sekcji kodu. <b>Nie</b> "
+        "sprawdzono go w działającej grze.</p>"
+        "<p>Źródło asemblerowe: <code>tools/build_queen_mood_patch.py</code>. Tylko wersja "
+        "DOS.</p>"
+    )
+
+
+def details_queen_texts(ft):
+    segs = "".join(
+        f"<tr><td><code>0x{a:X}</code>–<code>0x{b:X}</code></td><td align='right'>{b - a} B</td></tr>"
+        for a, b in ft.segments)
+    return (
+        "<p><b>Wskaźniki i miejsce</b></p>"
+        "<p>Każdy tekst królowej jest trójką wskaźników {polski, angielski, trzeci język} "
+        "(trzeci nigdy nie jest pokazywany i program go nie edytuje). Każdy wskaźnik ma "
+        "dokładnie jeden wpis relokacji. Napisy królowej leżą w "
+        f"{len(ft.segments)} obszarach pliku, poprzedzielanych napisami dziennika, na które "
+        "powołuje się kod i które zostają na miejscu:</p>"
+        + _TBL +
+        "<tr><th align='left'>Obszar (offset w pliku)</th><th align='left'>Rozmiar</th></tr>"
+        + segs +
+        "</table>"
+        f"<p>Razem {ft.pool_size} B, w oryginale wypełnione co do bajta. Teksty zachcianek "
+        "i narodzin są w ostatnim obszarze.</p>"
+        "<p><b>Układ</b></p>"
+        "<p>Układ A: teksty po kolei w kolejności wpisów, każdy za poprzednim, bez dzielenia; "
+        "gdy się nie mieści, kolejny obszar. Dla oryginalnych tekstów odtwarza on plik co do "
+        "bajta. Gdy nie wystarcza, układ B: takie same teksty dzielą jedno miejsce, a każdy "
+        "trafia do pierwszego obszaru, w którym się mieści. Jeśli i to nie wystarcza, zapis "
+        "jest odrzucany.</p>"
+        "<p><b>Ograniczenie 16-bitowe</b></p>"
+        "<p>Część wpisów relokacji (propozycja małżeństwa, nastrój, odejście, zachcianki 1–19 i polski tekst "
+        "zachcianki 20) ma 16-bitowy cel, więc ich tekst musi zaczynać się poniżej offsetu "
+        "danych <code>0x10000</code>, czyli w pliku przed <code>0x14C400</code>. Oba układy to "
+        "uwzględniają.</p>"
+        "<p><b>Znaki i długość</b></p>"
+        "<p>Kodowanie Mazovia, jak w grze. Każdy tekst gra rysuje przez <code>vsprintf</code> "
+        "do 256-bajtowego bufora w danych (<code>0x7471C</code> obiektu danych, dalej leży "
+        "następny używany napis), więc po sformatowaniu może mieć najwyżej <b>255 bajtów</b>. "
+        "Znak <code>%</code> jest zabroniony, z jednym wyjątkiem: komunikaty odejścia 2–4 gra "
+        "formatuje z nazwą zamku i może w nich stać najwyżej jedno <code>%s</code> "
+        "(nazwa zamku ma do 10 znaków).</p>"
+        "<p><b>Szerokości okien</b></p>"
+        "<p>Propozycja małżeństwa i zachcianka 350 px (maks. 4 wiersze), okno dworu 320 px "
+        "(5), odejście 350 px (5), wiadomość o narodzinach 499 px (4). Dłuższy tekst program "
+        "tylko ostrzega, że może wyjść poza okno.</p>"
+        + _QUEEN_NOT_TESTED +
+        "<p>Tylko wersja DOS.</p>"
     )
 
 
