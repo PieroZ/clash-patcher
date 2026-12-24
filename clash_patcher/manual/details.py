@@ -237,7 +237,6 @@ def details_tiredness_gain(ft):
         "(komputera nie). Armia z dowódcą nigdy się nie męczy. Obie rzeczy działają tak samo jak "
         "w oryginale, program ich nie rusza. Zmęczenie +50 z daru KSIĘGA PLAG nie jest tu "
         "uwzględnione.</p>"
-        "<p>Tylko wersja DOS.</p>"
     )
 
 
@@ -301,7 +300,7 @@ def details_foot_recovery(ft):
         "<p><b>Uwaga przy 0,0</b></p>"
         "<p>Jednostka piesza ze zmęczeniem 100 nie ma punktów akcji, a w armii gracza bez "
         "dowódcy co turę traci też morale. Pomóc jej może tylko dar świątyni.</p>"
-        "<p>Źródło poprawki: <code>tools/build_footrest_patch.py</code>. Tylko wersja DOS.</p>"
+        "<p>Źródło poprawki: <code>tools/build_footrest_patch.py</code>.</p>"
     )
 
 
@@ -336,7 +335,7 @@ def details_queen_strength(ft):
         "niego: przy niższym wcześniej ma królową, a z nią mniej więcej co 26 tur darmowego "
         "dowódcę.</p>"
         "<p>Opis siły królestwa pochodzi z rozpracowanego kodu gry obok tego projektu, listing "
-        "odczytano wprost z pliku. Tylko wersja DOS.</p>"
+        "odczytano wprost z pliku.</p>"
     )
 
 
@@ -450,7 +449,7 @@ def details_queen_retry(ft):
         "odmowie) <code>ebx</code>, które funkcja odtwarza przy wyjściu. Ten sam zapis „stan := "
         "-1” gra robi jeszcze w dwóch miejscach, których zmiana nie rusza: <code>0xA4A57</code> "
         "(odchodzi obrażona królowa) i <code>0x71344</code> (gracz stracił ostatni budynek).</p>"
-        "<p>Źródło asemblerowe: <code>tools/build_queen_patch.py</code>. Tylko wersja DOS.</p>"
+        "<p>Źródło asemblerowe: <code>tools/build_queen_patch.py</code>.</p>"
     )
 
 
@@ -480,8 +479,7 @@ def details_queen_whim_costs(ft):
         "złoto (<code>idiv</code> pod <code>0x941E5</code>), więc przy braku złota gra dzieliłaby "
         "przez zero.</p>"
         "<p>Komputer zachcianek nie spełnia, więc ceny dotyczą tylko gracza.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 
@@ -529,8 +527,7 @@ def details_queen_interval(ft):
         + extra +
         "<p>Trzy losowania 5–8 w tym kodzie (po ślubie, po zachciance gracza, licznik komputera) "
         "są osobnymi instrukcjami, dlatego każde ma własne ustawienie.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 
@@ -574,8 +571,7 @@ def details_queen_value(ft):
         + extra + limit +
         f"<p>Przy wczytaniu program sprawdza też bajty wokół ({ctx}); jeśli wyglądają "
         "inaczej, ustawienie zostaje wyłączone.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 
@@ -599,8 +595,7 @@ def details_queen_heir_sex(ft):
         "Losowanie zostaje nietknięte.</p>"
         "<p>D = 0 daje zawsze syna, D = 101 zawsze córkę. Syn i córka są tak samo darmowym "
         "dowódcą. Kod wykonuje się też dla komputera, więc zmiana dotyczy obu.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 
@@ -634,8 +629,7 @@ def details_queen_flight(ft):
         "zmieniane.</p>"
         "<p>Program sprawdza przy wczytaniu, że każdy wpis tablicy jest jednym z czterech znanych "
         "adresów i że ma dokładnie jeden wpis relokacji z odpowiednim celem.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 
@@ -717,8 +711,7 @@ def details_queen_mood(ft):
         "−1..9, progów 2..9, kroków 0..8 i dolnych granic 1..8; kod sprawdzono też "
         "dezasemblerem, a skoki i wpisy relokacji skanem całej sekcji kodu. <b>Nie</b> "
         "sprawdzono go w działającej grze.</p>"
-        "<p>Źródło asemblerowe: <code>tools/build_queen_mood_patch.py</code>. Tylko wersja "
-        "DOS.</p>"
+        "<p>Źródło asemblerowe: <code>tools/build_queen_mood_patch.py</code>.</p>"
     )
 
 
@@ -761,8 +754,7 @@ def details_queen_texts(ft):
         "<p>Propozycja małżeństwa i zachcianka 350 px (maks. 4 wiersze), okno dworu 320 px "
         "(5), odejście 350 px (5), wiadomość o narodzinach 499 px (4). Dłuższy tekst program "
         "tylko ostrzega, że może wyjść poza okno.</p>"
-        + _QUEEN_NOT_TESTED +
-        "<p>Tylko wersja DOS.</p>"
+        + _QUEEN_NOT_TESTED
     )
 
 

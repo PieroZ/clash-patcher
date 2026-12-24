@@ -197,7 +197,7 @@ NOTE_QUEEN_STRENGTH = (
     'zamkach i twierdzach gracza: złoto w skarbcu, chłopi, ulepszenia (szpital 200, szkoła 400, '
     'kuźnia 230, koszary 200, warsztat 190) i ceny wykupionych licencji, a do tego złoto i chłopi '
     'wiezieni w armiach. Próg obowiązuje też komputer, który propozycję zawsze przyjmuje: niższy '
-    'daje mu królową i potomków (darmowych dowódców) wcześniej, wyższy – później. Tylko wersja DOS.'
+    'daje mu królową i potomków (darmowych dowódców) wcześniej, wyższy – później.'
 )
 
 TITLE_QUEEN_RETRY = "Po odmowie ślubu poseł z propozycją małżeństwa wraca"
@@ -212,7 +212,7 @@ NOTE_QUEEN_RETRY = (
     'w oryginale. Odejście obrażonej królowej i utrata wszystkich budynków nadal kończą sprawę na '
     'zawsze. Komputer propozycję zawsze przyjmuje, więc jego zmiana nie dotyczy. W zapisanej '
     'grze, w której gracz już odmówił, stan „nigdy” siedzi w samym zapisie i zmiana go nie cofnie: '
-    'działa od następnej odmowy, czyli w praktyce od nowej gry. Tylko wersja DOS.'
+    'działa od następnej odmowy, czyli w praktyce od nowej gry.'
 )
 
 TITLE_QUEEN_WHIM_COSTS = "Koszt każdej z 25 zachcianek królowej"
@@ -222,7 +222,7 @@ NOTE_QUEEN_WHIM_COSTS = (
     'cenę (w oryginale od 20 do 500 złota). Tu można ustawić cenę każdej z nich, od 1 do 9999. '
     'Zero jest zabronione: przy cenie 0 gracz bez złota mógłby „zapłacić”, a kod wydawania złota '
     'dzieli przez liczbę zamków ze złotem i przy braku złota gra by się zawiesiła. Cena zmienia '
-    'się tylko u gracza, bo komputer nie spełnia zachcianek. Tylko wersja DOS.'
+    'się tylko u gracza, bo komputer nie spełnia zachcianek.'
 )
 
 TITLE_QUEEN_INTERVAL_WHIM = "Co ile tur królowa prosi o kolejny prezent"
@@ -234,7 +234,7 @@ NOTE_QUEEN_INTERVAL_WHIM = (
     'mogłaby wtedy wyznaczyć następną zachciankę na tę samą turę, w której królowa odchodzi, i '
     'okno prośby pojawiłoby się tuż po jej odejściu. Dolna granica nie może przekraczać górnej. '
     'Dotyczy tylko gracza; odstęp przed pierwszą zachcianką i odstęp komputera to osobne '
-    'ustawienia. Tylko wersja DOS.'
+    'ustawienia.'
 )
 
 TITLE_QUEEN_INTERVAL_WEDDING = "Po ilu turach od ślubu pierwsza zachcianka"
@@ -244,7 +244,7 @@ NOTE_QUEEN_INTERVAL_WEDDING = (
     '8 tur (w oryginale). Tu można ustawić granice tego losowania, od 1 do 255 tur; dolna nie '
     'może przekraczać górnej. Ten sam kod obsługuje też komputer, więc dotyczy też komputera: '
     'u niego to odstęp do pierwszego wzrostu nastroju. Odstęp między kolejnymi zachciankami '
-    'gracza i odstęp nastroju komputera mają osobne ustawienia. Tylko wersja DOS.'
+    'gracza i odstęp nastroju komputera mają osobne ustawienia.'
 )
 
 TITLE_QUEEN_INTERVAL_AI = "Co ile tur rośnie nastrój królowej komputera"
@@ -253,7 +253,7 @@ NOTE_QUEEN_INTERVAL_AI = (
     'Komputer nie spełnia zachcianek, ale nastrój jego królowej rośnie sam co 5–8 tur (w '
     'oryginale; to losowanie od 5 do 8). Tu można ustawić granice tego losowania, od 1 do 255 '
     'tur; dolna nie może przekraczać górnej. Im rzadziej, tym później komputer ma potomka '
-    '(darmowego dowódcę). Dotyczy tylko komputera. Tylko wersja DOS.'
+    '(darmowego dowódcę). Dotyczy tylko komputera.'
 )
 
 TITLE_QUEEN_MOOD = "Nastrój królowej: zmiany, progi i brak złota"
@@ -264,7 +264,7 @@ NOTE_QUEEN_MOOD = (
     'odchodzi. Wszystkie te liczby można zmienić. Nastrój zawsze mieści się w 1–9, bo okno dworu '
     'wybiera opis nastroju z tablicy dziesięciu pozycji bez sprawdzania zakresu, więc wyższy '
     'nastrój przeczytałby opis spoza tablicy. Zmiany sprawdzono na kopii pliku i w emulacji '
-    'kodu, nie w działającej grze. Tylko wersja DOS.'
+    'kodu, nie w działającej grze.'
 )
 
 NOTE_QUEEN_MOOD_WHIMS = (
@@ -301,7 +301,7 @@ NOTE_QUEEN_MOOD_WEDDING = (
     'Nastrój, z którym królowa zaczyna po zgodzie na ślub (w oryginale 5, od 1 do 9). Dotyczy '
     'też komputera, bo ten sam kod wykonuje się dla niego. Powinien mieścić się między progiem '
     'odejścia (wyłącznie) a progiem potomka (włącznie), inaczej królowa odejdzie albo '
-    'urodzi potomka od razu. Tylko wersja DOS.'
+    'urodzi potomka od razu.'
 )
 
 TITLE_QUEEN_MOOD_HEIR = "Nastrój królowej po narodzinach potomka"
@@ -310,7 +310,7 @@ NOTE_QUEEN_MOOD_HEIR = (
     'Nastrój, na który gra ustawia królową po każdym potomku (w oryginale 5, od 1 do 9). Dotyczy '
     'też komputera. Powinien leżeć między progiem odejścia (wyłącznie) a progiem potomka '
     '(włącznie), bo nastrój równy progowi potomka oznacza kolejnego potomka przy najbliższej '
-    'okazji. Tylko wersja DOS.'
+    'okazji.'
 )
 
 TITLE_QUEEN_HEIR_SEX = "Syn czy córka: szansa na córkę"
@@ -319,7 +319,7 @@ NOTE_QUEEN_HEIR_SEX = (
     'Gra losuje liczbę od 0 do 100 (101 wyników) i dla pierwszych 51 z nich rodzi córkę, dla '
     'reszty syna, czyli w oryginale córka jest o włos częstsza (około 50,5 %). Tu można ustawić, '
     'ile z 101 wyników daje córkę: od 0 (zawsze syn) do 101 (zawsze córka). Dotyczy też '
-    'komputera. Syn i córka są tak samo darmowym dowódcą. Tylko wersja DOS.'
+    'komputera. Syn i córka są tak samo darmowym dowódcą.'
 )
 
 TITLE_QUEEN_FLIGHT = "Zemsta odchodzącej królowej"
@@ -329,14 +329,14 @@ NOTE_QUEEN_FLIGHT = (
     'czterech zemst, każdą z szansą 25 %: tylko odchodzi, zabiera całe złoto z jednego zamku, '
     'zatruwa studnię w jednym zamku (zaraza) albo podpala jeden zamek. Tu każdej z czterech '
     'równie prawdopodobnych możliwości można przypisać dowolną zemstę: cztery razy „Tylko '
-    'odchodzi” oznacza, że królowa nigdy nie mści się na zamkach. Tylko wersja DOS.'
+    'odchodzi” oznacza, że królowa nigdy nie mści się na zamkach.'
 )
 
 TITLE_QUEEN_PLAGUE = "Długość zarazy po zatruciu studni"
 
 NOTE_QUEEN_PLAGUE = (
     'Jak długo trwa zaraza zesłana przez odchodzącą królową (w oryginale 5 tur, od 1 do 7). '
-    'Dotyczy tylko zemsty „zatruwa studnię”. Tylko wersja DOS.'
+    'Dotyczy tylko zemsty „zatruwa studnię”.'
 )
 
 TITLE_QUEEN_TEXTS = "Teksty królowej"
@@ -347,7 +347,7 @@ NOTE_QUEEN_TEXTS = (
     'i angielską wersję każdego tekstu. Teksty muszą się zmieścić w wydzielonych obszarach pliku '
     'razem z tekstami zachcianek (licznik pokazuje, ile miejsca zostało), mogą mieć co najwyżej '
     '255 bajtów po wstawieniu nazwy zamku i nie mogą zawierać znaku %, z wyjątkiem jednego %s '
-    '(nazwa zamku) w komunikatach 2–4 o odejściu. Tylko wersja DOS.'
+    '(nazwa zamku) w komunikatach 2–4 o odejściu.'
 )
 
 # Opisy czterech zemst odchodzacej krolowej (wartosci 0..3 zakladki "Krolowa").
@@ -392,8 +392,7 @@ DESC_CAVALRY_SWAP = (
     'Rycerstwo ma skrzydła u ramion, a Ciężka jazda rogaty hełm i lancę, a na ikonkach, na mapie '
     'i w bitwie jest odwrotnie. Zamiana obejmuje ikonki (także w zamku i przy wyborze produkcji), '
     'postacie na mapie i w bitwie oraz animację ataku. Nazwy, statystyki, ceny, głosy i ekrany '
-    '„Info” zostają bez zmian. Zapisane gry działają dalej i od razu pokazują nowy wygląd. '
-    'Tylko wersja DOS.'
+    '„Info” zostają bez zmian. Zapisane gry działają dalej i od razu pokazują nowy wygląd.'
 )
 
 HOW_CAVALRY_SWAP = (

@@ -3,8 +3,7 @@
 Numer wersji jest w `clash_patcher/version.py`, widać go w tytule okna i w zakładce „Informacje”.
 
 ## Niewydane
-Nowe ustawienia i poprawki działają tylko w wersji DOS. Zakresy, adresy i listingi kodu są
-w oknach ⓘ i w `CLASH_EXE_CONFIG.md`.
+Zakresy, adresy i listingi kodu nowych ustawień są w oknach ⓘ i w `CLASH_EXE_CONFIG.md`.
 
 - Królowa: nowa zakładka. Ustawienia: siła królestwa, przy której przychodzi poseł z propozycją
   małżeństwa (w oryginale 1000), jego powrót po odmowie co 1–255 tur (w oryginale nie wraca), ceny

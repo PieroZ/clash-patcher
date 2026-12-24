@@ -1,4 +1,4 @@
-"""Strona kodowa Mazovia: tak gra (wersja DOS) trzyma polskie teksty w pliku."""
+"""Strona kodowa Mazovia: tak gra trzyma polskie teksty w pliku."""
 
 
 # Bajty 0x80-0xFF strony kodowej Mazovia.

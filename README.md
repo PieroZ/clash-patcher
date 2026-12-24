@@ -37,7 +37,6 @@ Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
   ile zmęczenia jednostka dostaje za walkę i za turę skończoną z mniej niż 4 punktami akcji
   (1,0 = +10, 0,5 = +5, 0,0 = wcale). *Regeneracja zmęczenia jednostek pieszych*: ile zmęczenia
   schodzi im na początku tury (1,0 = −20 na mapie i −50 w zamku, 0,0 = same nie odpoczywają).
-  Tylko wersja DOS.
 - **Królowa**: minimalna siła królestwa, przy której przychodzi poseł z propozycją małżeństwa
   (w oryginale 1000; dotyczy też komputera), i powrót posła po odmowie: w oryginale odmowa jest
   ostateczna, a po włączeniu propozycja wraca co ustawioną liczbę tur (1–255), dopóki gracz się
@@ -46,7 +45,7 @@ Obsługiwane wersje (rozpoznawane po rozmiarze pliku):
   po ślubie i narodzinach, próg potomka, szansa na córkę), *królowa komputera* (krok i odstęp
   wzrostu nastroju), *odejście królowej* (próg odejścia, „nigdy nie odchodzi”, zemsta, długość
   zarazy) i *teksty królowej* (propozycja, opisy nastroju, komunikaty o odejściu i narodzinach).
-  Nastrój zawsze mieści się w 1–9. Tylko wersja DOS.
+  Nastrój zawsze mieści się w 1–9.
 - **Poprawki**: poprawki błędów gry i drobne zmiany zachowania: blokada exploita z dołączaniem jednostek
   naziemnych do latających stojących nad wodą / kraterem; przekręcanie się zmęczenia (dodanie
   więcej niż 27 zmęczenia daje zmęczonym jednostkom zerowe zmęczenie zamiast kary – trafia w to
