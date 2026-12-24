@@ -1,2 +1,2 @@
-# tylko do przebudowy poprawek kodu (tools/build_nofly_patch.py)
+# tylko do przebudowy poprawek kodu (tools/build_*_patch.py)
 keystone-engine
