@@ -1,6 +1,7 @@
 """Zrodlo asemblerowe poprawki "naziemne nie dolaczaja do latajacych" (CodePatch no_ground_on_fly).
 
-Uruchomienie wypisuje bajty dla obu wersji gry; wynik jest wklejony do clash_exe_patches.py.
+Uruchomienie wypisuje bajty dla obu wersji gry; wynik jest wklejony
+do clash_patcher/exe/profiles/ (dos_pl.py i win95.py).
 Wymaga: pip install keystone-engine
 """
 from keystone import Ks, KS_ARCH_X86, KS_MODE_32

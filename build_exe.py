@@ -1,4 +1,4 @@
-r"""Budowanie pliku .exe z clash_exe_config.py przy pomocy PyInstaller.
+r"""Budowanie pliku .exe z pakietu clash_patcher przy pomocy PyInstaller.
 
 Uruchomienie (wiersz polecen Windows, w katalogu clash-patcher):
 
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ENTRY = HERE / "clash_exe_config.py"
+ENTRY = HERE / "clash_patcher" / "__main__.py"
 DEFAULT_NAME = "clash-exe-config"
 EXE_SUFFIX = ".exe" if os.name == "nt" else ""
 
@@ -70,7 +70,7 @@ EXCLUDED_MODULES = [
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(
-        description="Buduje plik .exe z clash_exe_config.py (PyInstaller).",
+        description="Buduje plik .exe z pakietu clash_patcher (PyInstaller).",
     )
     p.add_argument(
         "--name", default=DEFAULT_NAME, metavar="NAZWA",
@@ -145,7 +145,7 @@ def main(argv=None):
         "--distpath", str(dist_dir),
         "--workpath", str(work_dir),
         "--specpath", str(work_dir),
-        # clash_exe_config.py importuje clash_exe_patches z tego katalogu.
+        # pakiet clash_patcher lezy w tym katalogu.
         "--paths", str(HERE),
     ]
     for module in EXCLUDED_MODULES:
